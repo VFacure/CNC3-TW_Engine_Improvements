@@ -1,0 +1,27 @@
+11:07:54.446 TWEngine 0.1.0 loaded, main thread 22040
+11:07:54.548 exe sha256 file=8864cf6fd29562643f24bb27addee2ea102feec8cf753c47358740d8d52489f7 canonical(LAA cleared)=fb0cb9bbe40ad429743ddabe614150514fffa9ddbde1e091a7760e9ab8c21958 kind=1
+11:07:54.549 profiler: armed (main thread 22040, text 00401000-00a2791f, interval 1 ms); press the hotkey to start/stop a capture
+11:07:54.631 Direct3DCreate9(32) -> 031510E0
+11:07:54.662 hook IDirect3D9::CreateDevice at 7386BFA0: MH_OK
+11:07:57.902 CreateDevice adapter=0 type=1 flags=0x00000050 (HWVP ) -> 0x00000000; 2560x1080 fmt=21 count=2 msaa=1/7 swap=1 windowed=0 depth=1/75 refresh=0 interval=0x0
+11:07:57.938 hook IDirect3DDevice9::Present at 725E02A0: MH_OK
+11:07:57.969 hook IDirect3DSwapChain9::Present at 72543E50: MH_OK
+11:10:11.440 profiler: capture started
+11:10:41.493 profiler: report written (13897 samples, final=0)
+11:11:11.503 profiler: report written (27876 samples, final=0)
+11:11:41.505 profiler: report written (41596 samples, final=0)
+11:12:11.493 profiler: report written (55520 samples, final=0)
+11:12:41.499 profiler: report written (71476 samples, final=0)
+11:13:11.330 profiler: report written (85972 samples, final=1)
+11:16:03.404 profiler: capture started
+11:16:33.459 profiler: report written (14165 samples, final=0)
+11:17:03.455 profiler: report written (27579 samples, final=0)
+11:17:33.455 profiler: report written (40994 samples, final=0)
+11:17:44.423 profiler: report written (46105 samples, final=1)
+11:19:18.278 profiler: capture started
+11:19:48.326 profiler: report written (14108 samples, final=0)
+11:20:18.340 profiler: report written (28039 samples, final=0)
+11:20:48.164 profiler: report written (41886 samples, final=1)
+11:22:07.768 profiler: capture started
+11:22:37.816 profiler: report written (14118 samples, final=0)
+11:22:44.044 profiler: report written (16964 samples, final=1)

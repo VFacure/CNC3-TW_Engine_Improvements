@@ -1,0 +1,6 @@
+{
+  "5bfd87": "GameLogic::update (logic tick; increments frame at +0x38)",
+  "54aa82": "process setup (priority class, 2-CPU affinity workaround)",
+  "987f55": "SetFPMode (_fpreset; x87 24-bit precision, round nearest; called every logic tick)",
+  "62ea46": "GameEngine: step logic for this render frame (calls GameLogic::update in phases)"
+}

@@ -1,0 +1,432 @@
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+D3D9 device attached: 14AC1BE0
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+D3D9 device attached: 14B59AE0
+Radar surface observed: pos=(1080.000000,68.000000) size=(170.000000,110.000000)
+Minimap Rotator 0.1.0-rc3 initializing
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 730A02A0
+Swap Present function detoured at 73003E30
+Device Present detour entered
+Radar surface observed: pos=(1080.000000,68.000000) size=(170.000000,110.000000)
+Composite first frame: rect=(1080,68)-(1250,178), angle=0.00000, result=00000000
+Minimap Rotator 0.1.0-rc4 initializing
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 730A02A0
+Swap Present function detoured at 73003E30
+Device Present detour entered
+Radar surface observed: pos=(1080.000000,68.000000) size=(170.000000,110.000000)
+Composite first frame: rect=(1080,68)-(1250,178), angle=0.00000, result=00000000
+Minimap Rotator 0.1.0-rc5 initializing
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 730A02A0
+Swap Present function detoured at 73003E30
+Device Present detour entered
+Minimap window layout: map=(33.624,0.000 113.751x182.002), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1112.000000,38.000000) size=(107.000000,171.000000)
+Composite first frame: map=(1112,38)-(1219,209), window=(1080,38)-(1251,209), angle=0.00000, result=00000000
+Minimap Rotator 0.1.0-rc5 initializing
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 72D002A0
+Swap Present function detoured at 72C63E30
+Device Present detour entered
+Minimap window layout: map=(29.832,0.000 121.335x182.002), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2302.000000,56.000000) size=(171.000000,256.000000)
+Composite first frame: map=(2302,56)-(2473,312), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 0.1.0-rc5 initializing
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 72D002A0
+Swap Present function detoured at 72C63E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.42492, result=00000000
+Minimap Rotator 1.0.1 initializing (PID 22460)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 72FC02A0
+Swap Present function detoured at 72F23E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.1 initializing (PID 7184)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 727D02A0
+Swap Present function detoured at 72733E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 7656)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 728102A0
+Swap Present function detoured at 72773E30
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 7832)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 727502A0
+Swap Present function detoured at 726B3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 22476)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 728102A0
+Swap Present function detoured at 72773E30
+Device Present detour entered
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,57)-(2515,312), angle=-1.57000, result=00000000
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Minimap Rotator 1.0.2 initializing (PID 3864)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 71FD02A0
+Swap Present function detoured at 71F33E30
+Device Present detour entered
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,57)-(2515,312), angle=-1.57000, result=00000000
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Minimap Rotator 1.0.2 initializing (PID 7804)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 720E02A0
+Swap Present function detoured at 72043E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18960)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 72F502A0
+Swap Present function detoured at 72EB3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,12.396 181.000x157.211), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,74.000000) size=(255.000000,221.000000)
+Composite first frame: map=(2260,74)-(2515,295), window=(2260,57)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 16244)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 164402A0
+Swap Present function detoured at 163A3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 4524)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 731802A0
+Swap Present function detoured at 730E3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 16548)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 722802A0
+Swap Present function detoured at 721E3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,30.668 181.000x120.667), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,99.000000) size=(255.000000,170.000000)
+Composite first frame: map=(2260,99)-(2515,269), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 16664)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 723602A0
+Swap Present function detoured at 722C3E30
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 27596)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 722902A0
+Swap Present function detoured at 721F3E30
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 28972)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 163402A0
+Swap Present function detoured at 162A3E30
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 14160)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 723D02A0
+Swap Present function detoured at 72333E50
+Minimap Rotator 1.0.2 initializing (PID 7924)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 71B302A0
+Swap Present function detoured at 71A93E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 15648)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 71FB02A0
+Swap Present function detoured at 71F13E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 7184)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 163C02A0
+Swap Present function detoured at 16323E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(2260,57)-(2515,312), window=(2260,56)-(2515,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 344)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 723C02A0
+Swap Present function detoured at 72323E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 8144)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 727602A0
+Swap Present function detoured at 726C3E50
+Minimap Rotator 1.0.2 initializing (PID 14376)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 727602A0
+Swap Present function detoured at 726C3E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 9992)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 723C02A0
+Swap Present function detoured at 72323E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 9900)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18324)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 74A202A0
+Swap Present function detoured at 74983E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 5340)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Minimap Rotator 1.0.2 initializing (PID 1172)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Minimap Rotator 1.0.2 initializing (PID 3664)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 4416)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18740)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 10004)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18252)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 14952)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 5940)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 4944)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 17896)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 8264)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 17556)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 17812)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 16560)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18428)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 11228)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18452)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 1408)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1080.000000,38.000000) size=(170.000000,170.000000)
+Composite first frame: map=(1080,38)-(1250,208), window=(1080,38)-(1250,208), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 18904)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 16640)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1620.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(1620,57)-(1875,312), window=(1620,56)-(1875,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 10776)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Minimap Rotator 1.0.2 initializing (PID 16204)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 747402A0
+Swap Present function detoured at 746A3E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1620.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(1620,57)-(1875,312), window=(1620,56)-(1875,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 8444)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 747402A0
+Swap Present function detoured at 746A3E50
+Device Present detour entered
+Minimap window layout: map=(0.000,0.501 181.000x181.000), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(1620.000000,57.000000) size=(255.000000,255.000000)
+Composite first frame: map=(1620,57)-(1875,312), window=(1620,56)-(1875,313), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 20076)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 744B02A0
+Swap Present function detoured at 74413E50
+Device Present detour entered
+Minimap Rotator 1.0.2 initializing (PID 20540)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 747402A0
+Swap Present function detoured at 746A3E50
+Device Present detour entered
+Minimap window layout: map=(0.000,15.585 181.000x150.833), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,78.000000) size=(255.000000,212.000000)
+Composite first frame: map=(2260,78)-(2515,290), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 15812)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 72BC02A0
+Swap Present function detoured at 72B23E50
+Device Present detour entered
+Minimap window layout: map=(0.000,15.585 181.000x150.833), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,78.000000) size=(255.000000,212.000000)
+Composite first frame: map=(2260,78)-(2515,290), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 15548)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Minimap Rotator 1.0.2 initializing (PID 3372)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 725102A0
+Swap Present function detoured at 72473E50
+Device Present detour entered
+Minimap window layout: map=(0.000,30.668 181.000x120.667), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,99.000000) size=(255.000000,170.000000)
+Composite first frame: map=(2260,99)-(2515,269), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.2 initializing (PID 12512)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 725E02A0
+Swap Present function detoured at 72543E50
+Device Present detour entered
+Minimap window layout: map=(0.000,53.293 181.000x75.417), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,131.000000) size=(255.000000,106.000000)
+Composite first frame: map=(2260,131)-(2515,237), window=(2260,56)-(2515,312), angle=0.00000, result=00000000
+Minimap Rotator 1.0.3 initializing (PID 20004)
+Runtime installed: 3 D3DX capture imports, view-box observer, six coordinate parsers
+Device Present function detoured at 725002A0
+Swap Present function detoured at 72463E50
+Device Present detour entered
+Minimap window layout: map=(0.000,53.293 181.000x75.417), back=(0.000,0.000 181.000x182.002)
+Radar surface observed: pos=(2260.000000,131.000000) size=(255.000000,106.000000)
+Composite first frame: map=(2260,131)-(2515,237), window=(2260,56)-(2515,312), angle=0.00000, result=00000000

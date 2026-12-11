@@ -1,0 +1,39 @@
+12:28:51.034 TWEngine 0.2.0 loaded, main thread 16520
+12:28:51.119 exe sha256 file=8864cf6fd29562643f24bb27addee2ea102feec8cf753c47358740d8d52489f7 canonical(LAA cleared)=fb0cb9bbe40ad429743ddabe614150514fffa9ddbde1e091a7760e9ab8c21958 kind=1
+12:28:51.119 FastRenderLock: installed (carried depth 1 from thread 16520)
+12:28:51.119 ParticleBucketScan: installed
+12:28:51.119 improvements: Enabled=1 FastRenderLock=on ParticleBucketScan=on
+12:28:51.120 profiler: armed (main thread 16520, text 00401000-00a2791f, interval 1 ms); press the hotkey to start/stop a capture
+12:28:51.853 Direct3DCreate9(32) -> 156E8260
+12:28:51.883 hook IDirect3D9::CreateDevice at 72460070: MH_OK
+12:28:54.995 CreateDevice adapter=0 type=1 flags=0x00000050 (HWVP ) -> 0x00000000; 2560x1080 fmt=21 count=2 msaa=1/2 swap=1 windowed=0 depth=1/75 refresh=0 interval=0x0
+12:28:55.028 hook IDirect3DDevice9::Present at 725002A0: MH_OK
+12:28:55.060 hook IDirect3DSwapChain9::Present at 72463E50: MH_OK
+12:31:19.470 profiler: capture started
+12:31:49.521 profiler: report written (16215 samples, final=0)
+12:32:19.519 profiler: report written (32470 samples, final=0)
+12:32:49.520 profiler: report written (48660 samples, final=0)
+12:33:19.519 profiler: report written (64873 samples, final=0)
+12:33:49.522 profiler: report written (81097 samples, final=0)
+12:34:19.515 profiler: report written (97219 samples, final=1)
+12:35:05.553 profiler: capture started
+12:35:35.606 profiler: report written (16118 samples, final=0)
+12:36:05.605 profiler: report written (32246 samples, final=0)
+12:36:35.606 profiler: report written (48332 samples, final=0)
+12:37:05.607 profiler: report written (64421 samples, final=0)
+12:37:35.609 profiler: report written (80508 samples, final=0)
+12:37:41.776 profiler: report written (83773 samples, final=1)
+12:42:13.660 profiler: capture started
+12:42:43.706 profiler: report written (15887 samples, final=0)
+12:43:13.708 profiler: report written (31803 samples, final=0)
+12:43:43.712 profiler: report written (47600 samples, final=0)
+12:44:13.719 profiler: report written (63379 samples, final=0)
+12:44:43.711 profiler: report written (79246 samples, final=0)
+12:45:05.311 profiler: report written (90639 samples, final=1)
+12:47:07.573 profiler: capture started
+12:47:37.622 profiler: report written (15962 samples, final=0)
+12:48:07.624 profiler: report written (31766 samples, final=0)
+12:48:37.626 profiler: report written (47636 samples, final=0)
+12:49:07.626 profiler: report written (63415 samples, final=0)
+12:49:24.247 profiler: report written (72095 samples, final=1)
+12:49:33.716 profiler: capture started

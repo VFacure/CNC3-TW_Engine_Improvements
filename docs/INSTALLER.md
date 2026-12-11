@@ -1,0 +1,14 @@
+# Installer (TWEngineSetup.exe)
+
+Built by `build.ps1` (setup stub + appended, checksummed payload: `d3d9.dll`, `kits/release/TWEngine.ini`). Reproducible: two builds are byte-identical.
+
+- **Never modifies the game executable**, except the optional 4 GB flag below. All engine changes are applied in memory by TWEngine at run time and only for recognised hashes (decision 2).
+- **Optional 4 GB flag** (`install --laa`, or a yes/no question in interactive install; never with plain `--yes`): sets the Large Address Aware bit (COFF characteristics, file offset 310 on TW 1.9: `0x103` -> `0x123`), written in place after computing the expected hash in memory; result verified (`fb0cb9bb...` -> `8864cf6f...`). Recorded as `laa cnc3game.dat <original> <patched>`; reinstall keeps it; uninstall clears it only if the exe is still exactly the patched file and verifies the original hash; a flag set by another tool is never touched; an exe changed meanwhile (update, Steam file check) is left alone with a note. Why: the owner's 8-AI capture used 2.4 GB of address space, more than a stock exe can have.
+- **Hash-gated:** installs only when `cnc3game.dat` has a supported canonical hash (TW 1.9, with or without the LAA bit). Anything else is refused with nothing changed.
+- **Finds the game** from the registry (`...\Electronic Arts\Electronic Arts\Command and Conquer 3\installpath`) or `--path` (game folder or `RetailExe\1.9`). Refuses while `cnc3game.dat` is running.
+- **Existing files:** a foreign `d3d9.dll` (ReShade, DXVK, …) is kept as `d3d9_chained.dll` and loaded through TWEngine (`Chain=`); any other file it would overwrite goes to `TWEngine_backup\`. Every step is recorded with SHA-256 in `TWEngine.install.txt` as it happens.
+- **Uninstall:** pre-flight verifies every saved original and refuses (changing nothing) if one is missing/changed or if `d3d9.dll` was replaced by something else; then deletes TWEngine's files, restores the originals and verifies each restored hash. Leaves profile reports in place.
+- Commands: `status`, `install`, `uninstall`, `--path`, `--yes`, `--dry-run`, `--laa`; no command = interactive. Answers tolerate a UTF-8 BOM (piped input from Windows PowerShell 5.1).
+- **Tests** (`tests/test_setup.ps1`, run by `test.ps1`): clean, foreign wrapper, user ini, unsupported exe, LAA exe, reinstall, dry run, tampered uninstall, and the 4 GB option (dry run, known patched hash, status, kept on reinstall, exact restore, foreign flag untouched, external restore, interactive yes, `--yes` alone untouched). Each compares a full snapshot (names + SHA-256) before install and after uninstall.
+
+Not yet verified: a run against the real installation (owner's decision), Windows paths with non-ASCII characters, a game folder under Program Files without administrator rights (expected: clear error, nothing changed).
