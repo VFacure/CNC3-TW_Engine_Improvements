@@ -82,6 +82,8 @@ int twe_renderskip_install(void);   /* renderskip.c (experimental) */
 void twe_renderskip_stats(unsigned long long *once_ticks, unsigned long long *normal_ticks);
 int twe_partquery_install(void);    /* partquery.c */
 void twe_partquery_stats(unsigned long long *steps, unsigned long long *restarts);
+int twe_pairhash_install(void);     /* pairhash.c (Tiberium Wars) */
+void twe_pairhash_stats(unsigned long long *tables, unsigned long long *migrated, unsigned long long *fallback);
 int twe_condevents_install(void);  /* condevents.c */
 int twe_updprefetch_install(void); /* updprefetch.c */
 int twe_issueguard_install(void);  /* issueguard.c (KW only; a crash guard, not a speed-up) */

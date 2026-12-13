@@ -45,6 +45,12 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         due; the schedules are scattered in memory. This asks the CPU to fetch them a
                         few entries in advance. Same instructions on the same data. Small gain.
                         Risk: low.
+  BroadphasePairHash=1  The collision check keeps a table of every pair of objects that are close to
+                        each other. In a crowded late game that table is far too small for the number of
+                        pairs, and looking pairs up in it took about a tenth of the game's busy thread.
+                        This gives it more room. Same pairs, same collisions, same order (proven by tests
+                        on the game's own code). In my late-game test save each game tick took 14 % less
+                        time. Risk: low.
   D3DThread=0           EXPERIMENTAL, OFF by default. The game waits for the Direct3D runtime and the
                         graphics driver on its one busy thread (about 6 % of it in an 8-AI game, more in
                         big battles). With 1, the drawing commands go to a second thread that talks to
