@@ -96,7 +96,7 @@ int main(void) {
     twe_main_tid = GetCurrentThreadId();
     q_vtbl[0x64 / 4] = (void *)q_first; q_vtbl[0x6C / 4] = (void *)q_next;
     static View view; g_view = &view; view.obj = &O; g_functor = 0x5555;
-    const float k = *(float *)(uintptr_t)0xA13150;  /* the reader's percent scale (0x9B4B99: fmul [0xA13150]) */
+    const float k = *(float *)(uintptr_t)TWE_S_RC_T_PCT_SCALE;  /* the reader's percent scale (its fmul operand) */
 
     uint8_t pristine[TWE_S_RC_LEN]; memcpy(pristine, (void *)TWE_S_RC_FN, TWE_S_RC_LEN);
     #define REL(at, fn) (*(int32_t *)((at) + 1) = (int32_t)((uintptr_t)(fn) - ((at) + 5)))

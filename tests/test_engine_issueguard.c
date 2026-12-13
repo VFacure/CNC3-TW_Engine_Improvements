@@ -70,7 +70,7 @@ static uint8_t front_answer[NOBJ + 1];
 typedef void (TC *remove_fn)(void *order, uint32_t obj, uint32_t flag);
 static void run_acts(void) {
     for (int i = 0; i < nacts; i++) if (acts[i].at == nvisit)
-        for (int r = 0; r < acts[i].nrm && order_alive; r++) ((remove_fn)(uintptr_t)0x7AF530)(w->order, acts[i].rm[r], 0);
+        for (int r = 0; r < acts[i].nrm && order_alive; r++) ((remove_fn)(uintptr_t)TWE_S_IG_T_REMOVE_FN)(w->order, acts[i].rm[r], 0);
     nvisit++;
 }
 static TC void fake_cancel(Queue *q, uint32_t flags) { if (!order_alive) called_dead++; rec('C', q->obj, flags, 0); }
@@ -193,7 +193,7 @@ int main(void) {
     DWORD old; VirtualProtect(vp + PAGE, PAGE, PAGE_NOACCESS, &old);
     vec = (uint32_t *)(vp + PAGE) - CAP;
     AddVectoredExceptionHandler(1, veh);
-    *(uint32_t *)(uintptr_t)0xBD7704 = (uint32_t)(uintptr_t)fake_free;   /* the engine's operator delete hook */
+    *(uint32_t *)(uintptr_t)TWE_S_PH_T_FREE_PTR = (uint32_t)(uintptr_t)fake_free;   /* the engine's operator delete hook */
 
     /* Replace the three per-object calls inside issue with the recording functions. */
     uint8_t pristine[TWE_S_IG_LEN]; memcpy(pristine, (void *)TWE_S_IG_FN, TWE_S_IG_LEN);

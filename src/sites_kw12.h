@@ -182,6 +182,7 @@
 #define TWE_S_IG_CALL_START_Q 0x5B6D18u
 #define TWE_S_IG_MGR_GLOBAL 0xC09AC4u   /* TheAiOrdersManager* */
 #define TWE_S_IG_FIND_ORDER 0x59D37Au   /* AiOrdersManager::findOrder(id), thiscall */
+#define TWE_S_IG_T_REMOVE_FN 0x7AF530u   /* tests only: SpecialPowerGroupOrder::removeObject, thiscall */
 /* ResearchClock: the command bar upgrade-progress reader (KW only) */
 #define TWE_S_RC_FN 0x9B4B0Cu
 #define TWE_S_RC_LEN 0x95u
@@ -196,6 +197,7 @@
 #define TWE_S_RC_CALL_GETPU 0x9B4B58u
 #define TWE_S_RC_CALL_PERCENT 0x9B4B8Eu
 #define TWE_S_RC_GETPU 0x70126Cu   /* Object::getProductionUpdate(type), thiscall, ret 4 */
+#define TWE_S_RC_T_PCT_SCALE 0xA13150u   /* tests only: the float the reader multiplies the percent by */
 /* Tests only: the engine routine that sets the x87 mode */
 #define TWE_S_SET_FP_MODE 0x94AF46u
 #define TWE_S_SET_FP_MODE_HEAD { 0xff,0x15,0x50,0xb3,0xa0,0x00 }
