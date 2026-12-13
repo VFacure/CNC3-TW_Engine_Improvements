@@ -90,6 +90,11 @@
 #define TWE_S_TICK_AT 0x5BFD87u
 /* Profiler timers: the frame limiter's Sleep(0) wait loop (push 0; call [Sleep]; ... jb), Tiberium Wars only */
 #define TWE_S_FL_SITE 0x62EF35u
+/* Single-player gate (spgate.c): TheRecorder, its mode field, the playback-start store and the phase driver's test */
+#define TWE_S_SP_RECORDER 0xC11180u
+#define TWE_S_SP_REC_MODE_OFF 0x18u
+#define TWE_S_SP_PLAY_SET 0x6363D2u
+#define TWE_S_SP_PLAY_TEST 0x62EAD8u
 /* Lua 4.0.1 C API and the script-engine init (scriptapi.c): address and first 16 bytes */
 #define TWE_S_LUA_SITES \
     { "gettop", 0x8A8471, { 0x55,0x8b,0xec,0x8b,0x45,0x08,0x8b,0x4d,0x08,0x8b,0x00,0x2b,0x41,0x10,0xc1,0xf8 } }, \

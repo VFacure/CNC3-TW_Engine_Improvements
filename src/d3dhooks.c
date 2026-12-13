@@ -3,6 +3,7 @@
    arguments and results pass through unchanged. */
 #define COBJMACROS
 #include "twe.h"
+#include "spgate.h"
 #include <d3d9.h>
 #include <stdio.h>
 #include "MinHook.h"
@@ -17,7 +18,7 @@ static SwapPresentFn orig_swap;    static void *swap_target;
 static LONG depth;   /* nested Present calls (device Present may call swap-chain Present) are counted once */
 
 static HRESULT WINAPI present_hook(IDirect3DDevice9 *d, const RECT *a, const RECT *b, HWND w, const RGNDATA *r) {
-    if (depth == 0) twe_plugins_frame();   /* plugins first, so they are not timed as Present */
+    if (depth == 0) { twe_plugins_frame(); twe_sp_only_active(); }   /* plugins first, so they are not timed as Present; the gate logs its changes */
     LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0);
     LONG outer = InterlockedIncrement(&depth) == 1;
     HRESULT hr = orig_present(d, a, b, w, r);
@@ -26,7 +27,7 @@ static HRESULT WINAPI present_hook(IDirect3DDevice9 *d, const RECT *a, const REC
     return hr;
 }
 static HRESULT WINAPI swap_hook(IDirect3DSwapChain9 *s, const RECT *a, const RECT *b, HWND w, const RGNDATA *r, DWORD f) {
-    if (depth == 0) twe_plugins_frame();   /* plugins first, so they are not timed as Present */
+    if (depth == 0) { twe_plugins_frame(); twe_sp_only_active(); }   /* plugins first, so they are not timed as Present; the gate logs its changes */
     LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0);
     LONG outer = InterlockedIncrement(&depth) == 1;
     HRESULT hr = orig_swap(s, a, b, w, r, f);
