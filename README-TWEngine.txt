@@ -63,6 +63,9 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         finds nothing. With this, when one unit finds nothing, the same player's other units
                         with that buff take that answer for 15 game frames (one second) instead of searching
                         again. Switches itself off online, in LAN games and in replays. 0 = off.
+  PartitionQueryFast=1  The computer players ask the map "what is the closest unit within this range" many
+                        times per second. This answers the same questions with less waiting on memory and
+                        a faster queue. Same answers (proven by tests against the game's own code).
   D3DThread=0           EXPERIMENTAL, OFF by default. The game waits for the Direct3D runtime and the
                         graphics driver on its one busy thread (about 6 % of it in an 8-AI game, more in
                         big battles). With 1, the drawing commands go to a second thread that talks to
