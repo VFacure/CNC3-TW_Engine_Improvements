@@ -52,5 +52,11 @@ One run, `profiles/2026-12-13_late/pairhash_1.txt`, against the three engine-off
 About 14 % less time per tick. The game is still well under its 15 ticks per second here; the range query
 (0x98E000-0x98F700, about 20 % now) is the next largest cost.
 
+## Kane's Wrath 1.2
+Kane's Wrath 1.2 has the same broadphase code (the whole update matches TW's byte for byte apart from addresses):
+the five bucket divisions are at `0x952978`, `0x952B58`, `0x952E34`, `0x952FDB`, `0x9531A4`, the helpers at `0x9523CC`
+(construct), `0x9523F2` (clear), `0x9526D4` (destroy), the same table layout and the same 11131 buckets. Both games'
+addresses and checked bytes come from `src/sites_<game>.h`; the test runs on both engine images and passes on both.
+
 ## Rollback
 `BroadphasePairHash=0` in `TWEngine.ini` (or `Enabled=0`), or uninstall.

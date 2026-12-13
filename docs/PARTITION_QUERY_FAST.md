@@ -69,5 +69,11 @@ PartitionQueryFast together take the tick to 112.9 ms (-23 %, 5.41 -> 6.60 ticks
 `src/partquery.c` (PartitionPrefetch) stays as it is: it targets the cell routine 0x98E360, a different
 path (0.03 % here), and does not overlap with this feature.
 
+## Kane's Wrath 1.2
+Kane's Wrath 1.2 has the same search code: heap routines at `0x951387` (push up), `0x9513D0` (adjust), `0x951484`
+(push_heap), `0x9514B8` (pop_heap), loop tops at `0x951C3E` (closest search) and `0x95208E` (all-objects scan), with the
+same node layout; only the entry's geometry offset differs (`+0xB4`, from `sites_kw12.h`). The test runs on both engine
+images and passes on both.
+
 ## Rollback
 `PartitionQueryFast=0` in `TWEngine.ini` (or `Enabled=0`), or uninstall.

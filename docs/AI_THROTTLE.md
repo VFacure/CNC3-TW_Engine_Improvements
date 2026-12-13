@@ -131,5 +131,13 @@ tick from this switch. The 103.5 ms is what this run measured, not a promise.
 - The largest remaining search cost is the partition's own upkeep (`0x9907EA` -> `0x98FAF8`, about 17 % of the main
   thread). That is the query structure itself, not one of its callers.
 
+## Kane's Wrath 1.2
+Both switches work the same way in Kane's Wrath 1.2. `AISpecialPowerUpdate::update` is `0x6E0700` there: 0x17A bytes
+instead of 0x15F, because KW adds one check on its not-ready path, but the evaluation path's sleep tail (`0x6E0836`,
+returning through `0x6E0875`) is the same ten bytes. The AoE-buff evaluator is `0x7FC780`, slot 11 of the vtable at
+`0xAA67B0`, the same 0x16A bytes apart from addresses; the Object -> player getter reads the team at `+0x348` instead of
+`+0x33C`. Both tests run on both engine images and pass on both, and in a KW skirmish the throttle logged its first
+delayed evaluation about a minute in (single-player gate ON).
+
 ## Rollback
 Set `AISpecialPowerThrottle=0` (or `1`) and/or `AIBuffScanShare=0` in `TWEngine.ini`, or `Enabled=0`, or uninstall.
