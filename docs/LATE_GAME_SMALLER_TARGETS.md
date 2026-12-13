@@ -17,7 +17,7 @@ shares are used instead: how much of the main thread's samples moved out of the 
 1.5 % on the first node's key (cache misses). About 90 % of its cost comes from `Player::getRelationship(Team)`,
 which the partition queries call for every candidate object (about 1.5 million calls a second).
 Addressed by RelationCache (`docs/RELATION_CACHE.md`): it takes the chain from about 4.1 % to 2.2 % of the main
-thread's samples, but that 2 % does not show in frames per second through the noise. No measurable fps gain.
+thread's samples, but that 2 % does not show in frames per second through the noise. No measurable fps gain, so it is off by default.
 
 ## Audio events ("AudioEventInfo, about 7 % inclusive"): not real
 The 7 % is one return address, `0x649710`, inside a two-instruction vtable thunk (`0x649706`) whose callee only

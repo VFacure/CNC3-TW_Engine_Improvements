@@ -1,4 +1,4 @@
-# RelationCache (`src/relcache.c`, toggle `[Engine] RelationCache`, default on, single-player only)
+# RelationCache (`src/relcache.c`, toggle `[Engine] RelationCache`, default off, single-player only)
 
 ## Why
 In the late-game battle the hottest engine function outside the partition query is `sub_45AE8D` (about 3.3 %
@@ -38,5 +38,19 @@ own hash maps. It checks the engine's three answers (owner's relationship, team 
 comes from the cache, that a mid-frame change is seen from the next frame, and that LAN and replay playback go
 straight to the engine.
 
-## Measured (the 40-minute 8-player save, D3D12 off, engine on)
-(pending)
+## Measured (the 40-minute 8-player save, D3D12 off, engine on, 360 s per run)
+| Run (2026-12-13, in order) | RelationCache | Render fps | Logic ticks/s | Tick mean / p95 (ms) | sub_45AE8D samples | whole chain |
+|---|---|---|---|---|---|---|
+| 1 | off | 11.17 | 5.57 | 141.7 / 205.3 | 3.15 % | |
+| 2 | on | 10.43 | 5.21 | 153.5 / 236.9 | 1.94 % | |
+| 3 | on | 9.64 | 4.80 | 165.4 / 261.8 | 1.97 % | |
+| 4 | off | 10.61 | 5.30 | 149.4 / 228.6 | 3.25 % | 4.08 % |
+| 5 | on (right after 4) | 10.43 | 5.22 | 153.1 / 247.8 | 1.97 % | 2.15 % |
+
+The cache works as designed: about 1.5 million calls a second, 99.9 % answered from the table, and the
+relationship chain (the lookup plus the three functions above) drops from about 4.1 % to 2.2 % of the main thread's
+samples in every run. Our DLL's own share does not grow measurably. **The frame rate shows no gain:** a 2 % saving is
+below the run-to-run noise on this machine (other work shared it; runs of one setup varied by 5 to 14 %), and the
+back-to-back pair (runs 4 and 5) is a 2 % loss, which is also within that noise. In short, the profile shows a saving
+of about 2 % of the main thread, and I could not show it in frames per second. Since it is not exact and shows no
+gain, it is **off by default**; `[Engine] RelationCache=1` turns it on for single-player games.

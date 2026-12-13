@@ -68,7 +68,7 @@ static BOOL CALLBACK do_init(PINIT_ONCE o, PVOID p, PVOID *c) {
 #endif
     {   /* Late-game features that may change the simulation: single-player games only (src/spgate.h). */
         int twe_relcache_install(void);
-        int rc2 = all && twe_ini_int(L"Engine", L"RelationCache", 1) ? twe_relcache_install() : -1;
+        int rc2 = all && twe_ini_int(L"Engine", L"RelationCache", 0) ? twe_relcache_install() : -1;
         size_t k = strlen(twe_improvements);
         if (k < sizeof twe_improvements) snprintf(twe_improvements + k, sizeof twe_improvements - k, " RelationCache=%s", state[rc2 + 1]);
     }
