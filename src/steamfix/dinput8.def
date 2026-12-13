@@ -1,0 +1,9 @@
+LIBRARY dinput8
+EXPORTS
+ DirectInput8Create=twe_DirectInput8Create@20
+ DllCanUnloadNow=twe_DllCanUnloadNow@0 PRIVATE
+ DllGetClassObject=twe_DllGetClassObject@12 PRIVATE
+ DllRegisterServer=twe_DllRegisterServer@0 PRIVATE
+ DllUnregisterServer=twe_DllUnregisterServer@0 PRIVATE
+ GetdfDIJoystick=twe_GetdfDIJoystick@0
+ TWEngine_Version=twe_marker@0

@@ -100,6 +100,15 @@ function Build-Variant([string]$v) {
 
     Clear-PeTimestamps (Join-Path $out 'd3d9.dll')
     if ($out -ne $buildDir) { Copy-Item -Force (Join-Path $buildDir 'sample_plugin.dll') $out }
+    if ($v -eq '2025') {
+        # The Steam app-name region fix (src\steamfix): dinput8.dll, loaded before the 2025 executables' Steam start-up.
+        $d8def = Join-Path $out 'dinput8.def'
+        (Get-Content -Raw (Join-Path $root 'src\steamfix\dinput8.def')).Replace('TWEngine_Version=', "${prod}_Version=") | Set-Content -NoNewline -Encoding ascii $d8def
+        & $ZigPath cc @vflags -shared (Join-Path $root 'src\steamfix\dinput8.c') $d8def -o (Join-Path $out 'dinput8.dll')
+        if ($LASTEXITCODE -ne 0) { throw 'dinput8.dll (Steam app-name region fix) build failed.' }
+        Clear-PeTimestamps (Join-Path $out 'dinput8.dll')
+        Get-FileHash -Algorithm SHA256 (Join-Path $out 'dinput8.dll') | ForEach-Object { "dinput8.dll (2025 update)  $($_.Hash.ToLowerInvariant())" }
+    }
 
     foreach ($t in Get-ChildItem (Join-Path $root 'tests') -Filter 'test_*.c') {
         $extra = @()
@@ -107,6 +116,7 @@ function Build-Variant([string]$v) {
         if ($t.BaseName -like 'test_engine_*') { $extra = @((Join-Path $root 'tests\engine_image.c'), (Join-Path $root 'src\renderlock.c'), (Join-Path $root 'src\particlescan.c'), (Join-Path $root 'src\partquery.c'), (Join-Path $root 'src\pairhash.c'), (Join-Path $root 'src\partfast.c'), (Join-Path $root 'src\bitsets.c'), (Join-Path $root 'src\renderskip.c'), (Join-Path $root 'src\condevents.c'), (Join-Path $root 'src\updprefetch.c'), (Join-Path $root 'src\aithrottle.c'), (Join-Path $root 'src\aibuffshare.c'), (Join-Path $root 'src\issueguard.c'), (Join-Path $root 'src\researchclock.c'), (Join-Path $root 'src\spgate.c'), '-Wl,--image-base=0x30000000', '-Wl,--no-dynamicbase', '-Wl,--stack,0x100000') }
         if ($t.BaseName -eq 'test_fileio') { $extra = @((Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
         if ($t.BaseName -eq 'test_crashreport') { $extra = @((Join-Path $root 'src\crashreport.c'), (Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
+        if ($t.BaseName -eq 'test_steamfix') { $extra = @('-lwininet', '-lole32') }
         if ($t.BaseName -eq 'test_profiler') { $extra = @((Join-Path $root 'src\proftimers.c')) }
         if ($t.BaseName -eq 'test_plugins') { $extra = @((Join-Path $root 'src\plugins.c'), (Join-Path $root 'src\scriptapi.c')) + $mh + @('-lshell32') }
         if ($t.BaseName -eq 'test_engine_script') { $extra += @((Join-Path $root 'src\scriptapi.c')) + $mh }
@@ -137,7 +147,10 @@ if ($variants -contains '2025') {
 if ($LASTEXITCODE -ne 0) { throw 'Setup build failed.' }
 Clear-PeTimestamps $stub
 $files = @(@{ Name = 'd3d9.dll'; Path = (Join-Path $buildDir 'd3d9.dll') })
-if ($variants -contains '2025') { $files += @{ Name = 'd3d9_2025.dll'; Path = (Join-Path $buildDir '2025\d3d9.dll') } }
+if ($variants -contains '2025') {
+    $files += @{ Name = 'd3d9_2025.dll'; Path = (Join-Path $buildDir '2025\d3d9.dll') }
+    $files += @{ Name = 'dinput8_2025.dll'; Path = (Join-Path $buildDir '2025\dinput8.dll') }
+}
 $files += @{ Name = "$prod.ini"; Path = (Join-Path $proj "kits\release\$prod.ini") }
 $ms = New-Object IO.MemoryStream
 $stubBytes = [IO.File]::ReadAllBytes($stub); $ms.Write($stubBytes, 0, $stubBytes.Length)

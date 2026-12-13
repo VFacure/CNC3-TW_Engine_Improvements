@@ -6,6 +6,8 @@
    a file already there is backed up (or, for a foreign d3d9.dll, kept and chained) and every action is
    recorded with hashes in TWEngine.install.txt. Uninstall reverses it and verifies the restored
    files byte for byte.
+   The 2025 update folders also get dinput8.dll, the Steam app-name region fix (src\steamfix\dinput8.c); a foreign
+   dinput8.dll there is kept as dinput8_chained.dll and loaded through it, and uninstall puts it back.
    Usage: TWEngineSetup.exe [status|install|uninstall] [--path <game folder or one RetailExe\<version> folder>] [--yes] [--dry-run] [--laa]
    --laa (install): also set the 4 GB (Large Address Aware) flag in cnc3game.dat; uninstall clears it.
    With no command it shows the status and asks. The payload (files to install) is appended to this
@@ -21,6 +23,7 @@
 #define MANIFEST TWE_PRODUCT_W L".install.txt"
 #define BACKUP_DIR TWE_PRODUCT_W L"_backup"
 #define CHAINED L"d3d9_chained.dll"
+#define CHAINED_DI8 L"dinput8_chained.dll"
 #define MAX_FILES 16
 
 typedef struct { char name[64]; uint32_t off, size; char sha[65]; } Entry;
@@ -29,18 +32,19 @@ static WCHAR dir[MAX_PATH];        /* folder holding cnc3game.dat, with trailing
 static int dry, yes, want_laa;
 
 /* The game's builds: the classic one and, when this installer carries it, the 2025 update. Each has its folder,
-   its DLL in the payload (installed as d3d9.dll) and its own layout check (identity.c, compiled once per build). */
+   its DLL in the payload (installed as d3d9.dll), for the 2025 update the startup fix (installed as dinput8.dll),
+   and its own layout check (identity.c, compiled once per build). */
 #ifdef TWE_HAVE_2025
 int twe_identify_file_2025(const WCHAR *path, char canon[65], char file[65], TweAddrs *addr);
 #endif
-typedef struct { const WCHAR *subdir; const char *title; const char *dll; int kind; int (*identify)(const WCHAR *, char *, char *, TweAddrs *); } Build;
+typedef struct { const WCHAR *subdir; const char *title; const char *dll, *fix; int kind; int (*identify)(const WCHAR *, char *, char *, TweAddrs *); } Build;
 static const Build builds[] = {
-    { TWE_CLASSIC_SUBDIR_W, TWE_CLASSIC_TITLE, "d3d9.dll", TWE_EXE_GAME, twe_identify_file },
+    { TWE_CLASSIC_SUBDIR_W, TWE_CLASSIC_TITLE, "d3d9.dll", NULL, TWE_EXE_GAME, twe_identify_file },
 #ifdef TWE_HAVE_2025
 #  ifdef TWE_GAME_KW
-    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", TWE_EXE_KW13, twe_identify_file_2025 },
+    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", "dinput8_2025.dll", TWE_EXE_KW13, twe_identify_file_2025 },
 #  else
-    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", TWE_EXE_TW110, twe_identify_file_2025 },
+    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", "dinput8_2025.dll", TWE_EXE_TW110, twe_identify_file_2025 },
 #  endif
 #endif
 };
@@ -48,8 +52,10 @@ static const Build builds[] = {
 static const Build *cur = &builds[0];          /* the build of the folder being handled */
 /* The name a payload file gets in the current folder, or NULL when it belongs to another build. */
 static const char *target_name(const char *pname) {
-    for (unsigned i = 0; i < NBUILDS; i++)
+    for (unsigned i = 0; i < NBUILDS; i++) {
         if (!strcmp(pname, builds[i].dll)) return &builds[i] == cur ? "d3d9.dll" : NULL;
+        if (builds[i].fix && !strcmp(pname, builds[i].fix)) return &builds[i] == cur ? "dinput8.dll" : NULL;
+    }
     return pname;
 }
 /* 1 when the file at path has the current build's code layout. */
@@ -275,6 +281,8 @@ static int status(void) {
     printf("4 GB flag (Large Address Aware) in " TWE_EXE_NAME ": %s%s\n", laa < 0 ? "unknown" : laa ? "on" : "off",
            ours ? " (set by " TWE_PRODUCT "; uninstall clears it)" : "");
     if (exists(d)) printf("d3d9.dll present: %s\n", contains_marker(d) ? TWE_PRODUCT "" : "another Direct3D 9 wrapper");
+    path_of(d, L"dinput8.dll");
+    if (exists(d)) printf("dinput8.dll present: %s\n", contains_marker(d) ? TWE_PRODUCT " (Steam app-name region fix)" : "another program's");
     return usable;
 }
 
@@ -301,13 +309,17 @@ static void install(void) {
     WCHAR d3d9[MAX_PATH], chained[MAX_PATH], bdir[MAX_PATH]; path_of(d3d9, L"d3d9.dll"); path_of(chained, CHAINED); path_of(bdir, BACKUP_DIR);
     int foreign_d3d9 = exists(d3d9) && !contains_marker(d3d9);
     if (foreign_d3d9 && exists(chained)) die("both d3d9.dll and d3d9_chained.dll exist; resolve that manually first");
+    WCHAR di8[MAX_PATH], chained8[MAX_PATH]; path_of(di8, L"dinput8.dll"); path_of(chained8, CHAINED_DI8);
+    int foreign_di8 = cur->fix && exists(di8) && !contains_marker(di8);
+    if (foreign_di8 && exists(chained8)) die("both dinput8.dll and dinput8_chained.dll exist; resolve that manually first");
     printf("Plan:\n");
     if (foreign_d3d9) printf("  keep your existing d3d9.dll as d3d9_chained.dll and load it through " TWE_PRODUCT "\n");
+    if (foreign_di8) printf("  keep your existing dinput8.dll as dinput8_chained.dll and load it through the startup fix\n");
     for (unsigned i = 0; i < npayload; i++) {
         const char *tn = target_name(payload[i].name); if (!tn) continue;
         WCHAR n[MAX_PATH], p[MAX_PATH]; wide(tn, n); path_of(p, n);
-        int is_d3d9 = !_wcsicmp(n, L"d3d9.dll");
-        if (exists(p) && !(is_d3d9 && foreign_d3d9)) {
+        int kept = (!_wcsicmp(n, L"d3d9.dll") && foreign_d3d9) || (!_wcsicmp(n, L"dinput8.dll") && foreign_di8);
+        if (exists(p) && !kept) {
             WCHAR b[MAX_PATH]; swprintf(b, MAX_PATH, L"%ls\\%ls", bdir, n);
             if (exists(b)) die("a backup with the same name already exists in " TWE_PRODUCT "_backup; resolve that manually first");
             printf("  back up existing %s to %ls\\\n", tn, BACKUP_DIR);
@@ -336,6 +348,11 @@ static void install(void) {
     if (foreign_d3d9) {
         char sha[65]; if (!file_sha(d3d9, sha)) die("cannot read the existing d3d9.dll");
         move_verified(d3d9, chained, sha); rec("moved", "d3d9.dll", "d3d9_chained.dll", sha);
+        write_manifest(canon);
+    }
+    if (foreign_di8) {
+        char sha[65]; if (!file_sha(di8, sha)) die("cannot read the existing dinput8.dll");
+        move_verified(di8, chained8, sha); rec("moved", "dinput8.dll", "dinput8_chained.dll", sha);
         write_manifest(canon);
     }
     for (unsigned i = 0; i < npayload; i++) {
@@ -376,6 +393,8 @@ static void uninstall_impl(int verbose) {
         char sha[65];
         if (!strcmp(recs[i].kind, "installed") && exists(pa) && !_wcsicmp(a, L"d3d9.dll") && !contains_marker(pa))
             die("d3d9.dll was replaced by another program since " TWE_PRODUCT " was installed; remove or rename it first");
+        if (!strcmp(recs[i].kind, "installed") && exists(pa) && !_wcsicmp(a, L"dinput8.dll") && !contains_marker(pa))
+            die("dinput8.dll was replaced by another program since " TWE_PRODUCT " was installed; remove or rename it first");
         if ((!strcmp(recs[i].kind, "moved") || !strcmp(recs[i].kind, "backup")) && (!file_sha(pb, sha) || strcmp(sha, recs[i].sha)))
             die("a saved original file is missing or changed; uninstall stopped to keep it safe");
     }
@@ -419,6 +438,7 @@ static void uninstall_impl(int verbose) {
     }
     path_of(p, BACKUP_DIR); RemoveDirectoryW(p);           /* only if empty */
     path_of(p, TWE_PRODUCT_W L".log"); DeleteFileW(p);
+    path_of(p, TWE_PRODUCT_W L"_startup.log"); DeleteFileW(p);
     path_of(p, MANIFEST); DeleteFileW(p);
     if (verbose) printf("Uninstalled; original files restored and verified. Profile reports (" TWE_PRODUCT "_profile_*.txt), if any, were left in place.\n");
 }

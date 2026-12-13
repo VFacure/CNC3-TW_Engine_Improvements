@@ -68,11 +68,12 @@ function Send-Esc { [W.K]::keybd_event(0x1B, 0x01, 0, [UIntPtr]::Zero); Start-Sl
 
 Enter-Lock
 $iniE = Join-Path $E "$($K.P)Engine.ini"; $iniD = Join-Path $E "$($K.P)D3D12.ini"
-$bakE = [IO.File]::ReadAllBytes($iniE); $bakD = [IO.File]::ReadAllBytes($iniD)
+$hasD = Test-Path $iniD   # no Direct3D 12 package in this folder: nothing to switch or restore
+$bakE = [IO.File]::ReadAllBytes($iniE); $bakD = if ($hasD) { [IO.File]::ReadAllBytes($iniD) } else { $null }
 $p = $null
 try {
     if (Get-GameRunning) { throw 'the game is already running' }
-    Set-Ini $iniE 'Engine' 'Enabled' $Engine; Set-Ini $iniD 'D3D12' 'Enabled' $D3D12
+    Set-Ini $iniE 'Engine' 'Enabled' $Engine; if ($hasD) { Set-Ini $iniD 'D3D12' 'Enabled' $D3D12 }
     Set-Ini $iniE 'Profiler' 'Enabled' 1; Set-Ini $iniE 'Profiler' 'CaptureSeconds' $CaptureSeconds; Remove-IniKey $iniE 'StartOnLoad'
     foreach ($kv in $Set) { if ($kv -notmatch '^(\w+)\.(\w+)=(.*)$') { throw "bad -Set '$kv' (want Section.Key=Value)" }; $f = if ($Matches[1] -eq 'D3D12') { $iniD } else { $iniE }; Set-Ini $f $Matches[1] $Matches[2] $Matches[3] }
     $before = @(Get-ChildItem (Join-Path $E "$($K.P)Engine_profile_*.txt") -ErrorAction SilentlyContinue | % FullName)
@@ -108,6 +109,6 @@ try {
 } finally {
     if ($p -and -not $p.HasExited -and -not $p.WaitForExit(20000)) { "$tag ending the game process"; Stop-Process -Id $p.Id -Force; [void]$p.WaitForExit(10000) }
     Start-Sleep 5
-    [IO.File]::WriteAllBytes($iniE, $bakE); [IO.File]::WriteAllBytes($iniD, $bakD); "$tag inis restored"
+    [IO.File]::WriteAllBytes($iniE, $bakE); if ($hasD) { [IO.File]::WriteAllBytes($iniD, $bakD) }; "$tag inis restored"
     Exit-Lock
 }

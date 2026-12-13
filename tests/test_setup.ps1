@@ -68,16 +68,23 @@ $r = Setup @('uninstall', '--path', $g, '--yes'); Check ((Compare-Object $before
 # The 2025 update: with its DLL in the installer (build\2025\), it is a supported build with its own folder.
 $dll2025 = Join-Path $root 'build\2025\d3d9.dll'
 if ((Test-Path $other) -and (Test-Path $dll2025)) {
-    $sha2025 = (Get-FileHash -Algorithm SHA256 $dll2025).Hash; $shaClassic = (Get-FileHash -Algorithm SHA256 (Join-Path $root 'build\d3d9.dll')).Hash
+    $sha2025 = (Get-FileHash -Algorithm SHA256 $dll2025).Hash; $shaFix = (Get-FileHash -Algorithm SHA256 (Join-Path $root 'build\2025\dinput8.dll')).Hash; $shaClassic = (Get-FileHash -Algorithm SHA256 (Join-Path $root 'build\d3d9.dll')).Hash
     # 2025 folder alone: its own DLL, the full feature set, exact uninstall.
     $g = Join-Path $run 'u2025'; $d = Join-Path $g $sub2025; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $other (Join-Path $d $exe)
     $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes'); $st = Setup @('status', '--path', $g)
     Check ($r.Code -eq 0 -and $r.Out -notmatch 'Note:' -and $st.Out -match '2025 update\) code layout \(all engine features' -and (Get-FileHash -Algorithm SHA256 "$d\d3d9.dll").Hash -eq $sha2025) '2025 build: installed with the 2025 DLL and every feature'
+    Check ((Get-FileHash -Algorithm SHA256 "$d\dinput8.dll").Hash -eq $shaFix -and (Get-Content "$d\$prod.ini" -Raw) -match '(?m)^AppNameRegionFix=1') '2025 build: the startup fix (dinput8.dll) installed, switch on'
     $r = Setup @('uninstall', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) '2025 build: folder identical after uninstall'
+    # Another program's dinput8.dll in the 2025 folder: kept as dinput8_chained.dll, back in place after uninstall.
+    $g = Join-Path $run 'u2025di8'; $d = Join-Path $g $sub2025; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $other (Join-Path $d $exe)
+    Copy-Item (Join-Path $root 'build\sample_plugin.dll') "$d\dinput8.dll"; $shaForeign = (Get-FileHash -Algorithm SHA256 "$d\dinput8.dll").Hash
+    $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes')
+    Check ($r.Code -eq 0 -and (Get-FileHash -Algorithm SHA256 "$d\dinput8_chained.dll").Hash -eq $shaForeign -and (Get-FileHash -Algorithm SHA256 "$d\dinput8.dll").Hash -eq $shaFix) '2025 build: a foreign dinput8.dll is kept as dinput8_chained.dll'
+    $r = Setup @('uninstall', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) '2025 build: foreign dinput8.dll back in place after uninstall'
     # Both builds in one game folder: each gets its DLL, one manifest each, uninstall restores both.
     $g = NewGame 'bothbuilds' $null; $d = Join-Path $g $sub2025; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $other (Join-Path $d $exe)
     $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes')
-    Check ($r.Code -eq 0 -and (Get-FileHash -Algorithm SHA256 "$g\$sub\d3d9.dll").Hash -eq $shaClassic -and (Get-FileHash -Algorithm SHA256 "$d\d3d9.dll").Hash -eq $sha2025 -and (Test-Path "$g\$sub\$prod.install.txt") -and (Test-Path "$d\$prod.install.txt")) 'both builds: each folder gets its own DLL and manifest'
+    Check ($r.Code -eq 0 -and (Get-FileHash -Algorithm SHA256 "$g\$sub\d3d9.dll").Hash -eq $shaClassic -and (Get-FileHash -Algorithm SHA256 "$d\d3d9.dll").Hash -eq $sha2025 -and (Test-Path "$g\$sub\$prod.install.txt") -and (Test-Path "$d\$prod.install.txt") -and (Test-Path "$d\dinput8.dll") -and -not (Test-Path "$g\$sub\dinput8.dll")) 'both builds: each folder gets its own DLL and manifest; the startup fix only in the 2025 folder'
     $r = Setup @('status', '--path', $g); Check ($r.Code -eq 0 -and ([regex]::Matches($r.Out, "${prod}: installed")).Count -eq 2) 'both builds: status lists both as installed'
     $r = Setup @('uninstall', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) 'both builds: game folder identical after uninstall'
     # A 2025 executable in the classic folder: picked by its code layout, so it gets the 2025 DLL.
