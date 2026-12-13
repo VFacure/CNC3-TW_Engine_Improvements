@@ -157,15 +157,18 @@ static void take_sample(void) {
 }
 
 /* Counters of the engine improvements (cumulative, main thread; read without locking, as statistics). */
-enum { NCTR = 12 };
+enum { NCTR = 15 };
 static const char *const ctr_name[NCTR] = { "partition_nodes", "partition_lists", "condevent_scans", "condevent_entries", "condevent_fired",
                                              "particle_fills", "particle_index_builds", "renderonce_ticks", "renderonce_normal_ticks",
-                                             "d3d_queued_calls", "d3d_drains_waited", "d3d_renamed_locks" };
+                                             "d3d_queued_calls", "d3d_drains_waited", "d3d_renamed_locks",
+                                             "relcache_hits", "relcache_misses", "relcache_passthrough" };
+void twe_relcache_stats(unsigned long long *hit, unsigned long long *miss, unsigned long long *pass);   /* relcache.c */
 static unsigned long long ctr0[NCTR], d3d0[119], res0[13 * 24], fio0[TWE_FIO_NCTR];
 static void counters(unsigned long long c[NCTR]) {
     twe_partquery_stats(&c[0], &c[1]); twe_condevents_stats(&c[2], &c[3], &c[4]);
     twe_particlescan_stats(&c[5], &c[6]); twe_renderskip_stats(&c[7], &c[8]);
     d3dthread_stats(&c[9], &c[10], &c[11]);
+    twe_relcache_stats(&c[12], &c[13], &c[14]);
 }
 
 static void capture_start(void) {

@@ -95,6 +95,10 @@
 #define TWE_S_SP_REC_MODE_OFF 0x18u
 #define TWE_S_SP_PLAY_SET 0x6363D2u
 #define TWE_S_SP_PLAY_TEST 0x62EAD8u
+/* RelationCache (relcache.c): Player::getRelationship(Team), Player::getRelationship(Player), Team -> controlling player */
+#define TWE_S_RC2_FN 0x5762E9u
+#define TWE_S_RC2_PLAYER_FN 0x57221Au
+#define TWE_S_RC2_OWNER_FN 0x56A305u
 /* Lua 4.0.1 C API and the script-engine init (scriptapi.c): address and first 16 bytes */
 #define TWE_S_LUA_SITES \
     { "gettop", 0x8A8471, { 0x55,0x8b,0xec,0x8b,0x45,0x08,0x8b,0x4d,0x08,0x8b,0x00,0x2b,0x41,0x10,0xc1,0xf8 } }, \
