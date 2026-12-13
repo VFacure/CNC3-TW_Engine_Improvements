@@ -32,7 +32,12 @@ once per presented frame, so the log shows the state even when no feature asks.
 | Replay playback, `-replayGame ab_heavy.CNC3Replay`: menu, then playback starts | 9, then 3 | 2, then 1 | OFF |
 | Skirmish, saved game loaded (the 40-minute 8-player battle) | 2 | 2 | ON |
 | Back to the menu after that skirmish | 9 | 2 | OFF |
+| 4-player free-for-all (me and 3 Brutal AIs, each on its own team, 10000 credits), recorded with the features on, 5 min 16 s of game time | 2 | 0 | ON |
+| Playback of that recording (`-replayGame`), features on in the ini | 3 | 1 | OFF |
 
 Not seen live: a LAN or online game. Starting one needs a network session, so here the gate relies on the engine's
 own `isInMultiplayerGame` values (1, 5); any value other than 0 and 2 is OFF anyway, which also covers the shell
 (9) and replay playback (3). A freshly started skirmish records its replay (recorder mode 0), which counts as ON.
+
+
+**Replays, checked 2026-12-13.** A replay recorded with the features on does not play back: it stopped by itself after 1 min 38 s of game time (logic frame about 1470 of about 4750) and returned to the results screen; the same match recorded with `Enabled=0` played back to its end (5 min 19 s) without a problem. I did not catch the on-screen "Out of Synch" message itself, only the early stop, which is what a desync looked like in earlier tests. One recording each, so treat the 1 min 38 s as an example, not a fixed point: the features change the match from the first AI decisions, and a replay only records my own orders, so a replay made with them on is not playable and the gate cannot make it so.
