@@ -50,9 +50,10 @@ static BOOL CALLBACK do_init(PINIT_ONCE o, PVOID p, PVOID *c) {
     int up = all && twe_ini_int(L"Engine", L"UpdatePrefetch", 0) ? twe_updprefetch_install() : -1;
     int ro = all && twe_ini_int(L"Engine", L"RenderOncePerTick", 0) ? twe_renderskip_install() : -1;
     int ph = all && twe_ini_int(L"Engine", L"BroadphasePairHash", 1) ? twe_pairhash_install() : -1;
+    int pf = all && twe_ini_int(L"Engine", L"PartitionQueryFast", 1) ? twe_partfast_install() : -1;
     static const char *const state[] = { "off", "failed", "on" };
-    int n = snprintf(twe_improvements, sizeof twe_improvements, "Enabled=%d FastRenderLock=%s ParticleBucketScan=%s PartitionPrefetch=%s FastBitFlags=%s FastConditionEvents=%s UpdatePrefetch=%s RenderOncePerTick=%s BroadphasePairHash=%s D3DThread=%d",
-             all, state[rl + 1], state[ps + 1], state[pq + 1], state[bf + 1], state[ce + 1], state[up + 1], state[ro + 1], state[ph + 1], all ? twe_ini_int(L"Engine", L"D3DThread", 0) : 0);
+    int n = snprintf(twe_improvements, sizeof twe_improvements, "Enabled=%d FastRenderLock=%s ParticleBucketScan=%s PartitionPrefetch=%s FastBitFlags=%s FastConditionEvents=%s UpdatePrefetch=%s RenderOncePerTick=%s BroadphasePairHash=%s PartitionQueryFast=%s D3DThread=%d",
+             all, state[rl + 1], state[ps + 1], state[pq + 1], state[bf + 1], state[ce + 1], state[up + 1], state[ro + 1], state[ph + 1], state[pf + 1], all ? twe_ini_int(L"Engine", L"D3DThread", 0) : 0);
 #ifdef TWE_S_IG_FN
     /* Kane's Wrath only: a guard against a stock use-after-free in AiOrdersManager::issue (on by default). */
     int ig = all && twe_ini_int(L"Engine", L"OrderIssueGuard", 1) ? twe_issueguard_install() : -1;
