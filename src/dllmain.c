@@ -79,6 +79,13 @@ static BOOL CALLBACK do_init(PINIT_ONCE o, PVOID p, PVOID *c) {
         size_t k = strlen(twe_improvements);
         if (k < sizeof twe_improvements) snprintf(twe_improvements + k, sizeof twe_improvements - k, " AISpecialPowerThrottle=%s", state[ait + 1]);
     }
+    {   /* Single player only (src/spgate.h): logic frames a player's units share the AoE-buff evaluator's "nothing to
+           do" answer; 0 = off. */
+        int absf = all ? twe_ini_int(L"Engine", L"AIBuffScanShare", 15) : 0;
+        int abs_ = absf > 0 ? twe_aibuffshare_install(absf) : -1;
+        size_t k = strlen(twe_improvements);
+        if (k < sizeof twe_improvements) snprintf(twe_improvements + k, sizeof twe_improvements - k, " AIBuffScanShare=%s", state[abs_ + 1]);
+    }
     twe_log("improvements: %s", twe_improvements);
     /* A diagnostic, not an improvement: independent of the master switch (a baseline run still reports crashes). */
     if (twe_ini_int(L"CrashReport", L"Enabled", 0)) twe_crash_install();

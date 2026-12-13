@@ -1,4 +1,8 @@
-# AISpecialPowerThrottle (`src/aithrottle.c`, toggle `[Engine] AISpecialPowerThrottle`, default 4, single player only)
+# Fewer AI map searches: AISpecialPowerThrottle and AIBuffScanShare (single player only)
+
+Two switches, both in `[Engine]`, both on by default and active only in single-player games:
+`AISpecialPowerThrottle` (`src/aithrottle.c`, default 4) and `AIBuffScanShare` (`src/aibuffshare.c`, default 15 frames).
+The second is described after the first.
 
 ## Why
 In the 40-minute late-game battle (`profiles/2026-12-12_ab/off_*.txt`, see the late-game section of `BENCHMARKS.md`)
@@ -69,5 +73,63 @@ The AI's searches fell by about three quarters, as intended. The rest of the tic
 tick lost about 15 %. This is one run on one machine and one battle. Whether the AI plays noticeably worse was
 not measured: it uses each power up to a few seconds later.
 
+## AIBuffScanShare (`src/aibuffshare.c`, toggle `[Engine] AIBuffScanShare`, default 15 frames)
+
+### Why
+With the throttle on, the AoE-buff evaluator (`AISpecialPowerAoEBuff`, vtable slot 11, `0x7D1AB4`) was still the
+largest search caller among the AI's own routines (5.5 ms per tick). It walks the AI player's list of candidate
+objects and runs a range query around each, looking for a place worth buffing. Its answer depends only on the
+evaluating unit's controlling player (it uses the unit for nothing else), the power's template data and the game
+state. Nearly every evaluation answers "nowhere", and every unit of that player with the same power repeats the same
+scan.
+
+### What it does
+The class's vtable slot is pointed at a wrapper. No engine code bytes change. In a single-player game a "nowhere"
+answer is remembered per (player, template) for 15 logic frames (one second at normal speed). During that time the
+same player's other units with that power get "nowhere" without scanning. A positive answer (the unit is about to
+cast) is never shared, and it clears the remembered answer. The cache is per GameLogic and frame, so a new game
+starts empty. On other threads, in multiplayer and in replay playback, the wrapper calls the evaluator unchanged.
+Gated on the slot holding `0x7D1AB4` and on the SHA-256 of the evaluator (`0x7D1AB4` to `0x7D1C1E`).
+
+Effect on the game: a computer player can see a new buff opportunity up to a second later than without the switch.
+
+### Test (`tests/test_engine_aibuffshare.c`, engine-image host)
+The evaluator needs a running game, so the test swaps it for a counting fake. Everything else is the engine's: the
+install check on its vtable slot and bytes, the call through the patched slot with its thiscall convention (the stack
+argument popped by the callee), and the engine's own Object -> controlling-player getter (`0x6A00A6` -> `0x56A305`)
+on fake objects. With the gate off and on other threads every call runs the evaluator. With the gate on a "nowhere"
+answer is shared for exactly 15 frames, never across players, templates or a new game. A positive answer is never
+shared.
+
+### Measured in the game
+One run on the same save, D3D12 off, engine on with both switches (RelationCache, which is on by default in this
+build, was switched off so that only my two switches differ from the earlier runs). Report:
+`profiles/2026-12-13_aithrottle/buffshare_1.txt`. The log showed 1024 scans shared for 126 run, so about 89 % of the
+evaluations were skipped.
+
+| Setup | fps | frame ms p50 | work ms/frame | logic tick ms | logic fps |
+|---|---|---|---|---|---|
+| off (mean of 3) | 10.8 | 83.3 | 92.4 | 146.7 | 5.41 |
+| engine + AISpecialPowerThrottle=4 (1 run) | 12.0 | 76.4 | 83.1 | 125.3 | 6.00 |
+| engine + both switches (1 run) | 14.1 | 67.1 | 70.9 | 103.5 | 7.02 |
+
+The direct saving is proven: the AoE-buff evaluator's searches went from 5.5 to 0.3 ms per tick, and the
+special-power evaluation as a whole from 8.9 to 3.2 ms. The rest of the 21.8 ms drop is spread thinly over the
+whole simulation: partition upkeep -4.0 ms, unit AI updates -3.2 ms, audio events -2.5 ms and many smaller items.
+Once the AI casts fewer buffs, the battle takes a different course from the same save, so a single run cannot say
+how much of that is the switch and how much is this particular course of the battle. Count on about 5 ms (4 %) per
+tick from this switch. The 103.5 ms is what this run measured, not a promise.
+
+## What else I looked at
+- `0x5C026A` is not an AI routine: it is the return address of the logic tick's update-module scheduler
+  (`GameLogic::update`), so its 38 % is every update module of every object, including the special-power update
+  above.
+- `HordeAIUpdate`/`AIUpdateInterface` (11-13 % inclusive) are the units' order and state machines (`0x6E7611` builds
+  an AI command and dispatches it). They issue almost no range queries in this battle: each of their call sites into
+  the query is below 0.5 % of the main thread. Throttling them would delay unit orders, not searches, so I left them
+  alone.
+- The largest remaining search cost is the partition's own upkeep (`0x9907EA` -> `0x98FAF8`, about 17 % of the main
+  thread). That is the query structure itself, not one of its callers.
+
 ## Rollback
-Set `AISpecialPowerThrottle=0` (or `1`) in `TWEngine.ini`, or `Enabled=0`, or uninstall.
+Set `AISpecialPowerThrottle=0` (or `1`) and/or `AIBuffScanShare=0` in `TWEngine.ini`, or `Enabled=0`, or uninstall.

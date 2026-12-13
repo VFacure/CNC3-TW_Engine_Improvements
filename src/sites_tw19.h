@@ -105,6 +105,12 @@
 #define TWE_S_AIT_FN_SHA "ef00e8c460f87d9b33e65d03924899cead6919b8a343c1b156976b2648ef3461"
 #define TWE_S_AIT_SITE 0x6B7B73u
 #define TWE_S_AIT_RET 0x6B7BA9u
+/* AIBuffScanShare: AISpecialPowerAoEBuff vtable (slot 11 = its evaluator), the evaluator, Object -> controlling player */
+#define TWE_S_ABS_VTBL 0xAB9D10u
+#define TWE_S_ABS_FN 0x7D1AB4u
+#define TWE_S_ABS_FN_LEN 0x16Au
+#define TWE_S_ABS_FN_SHA "fa5e73807a7e477e4e3a1b00eb2d88fef4b72781e16a6fcf042bee396dd3a4cc"
+#define TWE_S_ABS_PLAYER_FN 0x6A00A6u
 /* Lua 4.0.1 C API and the script-engine init (scriptapi.c): address and first 16 bytes */
 #define TWE_S_LUA_SITES \
     { "gettop", 0x8A8471, { 0x55,0x8b,0xec,0x8b,0x45,0x08,0x8b,0x4d,0x08,0x8b,0x00,0x2b,0x41,0x10,0xc1,0xf8 } }, \

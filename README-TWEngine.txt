@@ -58,6 +58,11 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         a quarter as often, so they may use a power a few seconds later than without
                         it. This changes how the AI plays, so it switches itself off in online and
                         LAN games and when watching a replay. 0 or 1 = off.
+  AIBuffScanShare=15     SINGLE PLAYER ONLY. To decide where to cast an area buff, every unit of a computer
+                        player that has one searches around all of that player's units, and nearly always
+                        finds nothing. With this, when one unit finds nothing, the same player's other units
+                        with that buff take that answer for 15 game frames (one second) instead of searching
+                        again. Switches itself off online, in LAN games and in replays. 0 = off.
   D3DThread=0           EXPERIMENTAL, OFF by default. The game waits for the Direct3D runtime and the
                         graphics driver on its one busy thread (about 6 % of it in an 8-AI game, more in
                         big battles). With 1, the drawing commands go to a second thread that talks to
