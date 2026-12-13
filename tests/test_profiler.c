@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "twe.h"
+#include "proftimers.h"
 
 static int failures;
 #define CHECK(c, ...) do { if (c) printf("PASS "); else { printf("FAIL "); failures++; } printf(__VA_ARGS__); printf("\n"); } while (0)
@@ -30,6 +31,39 @@ static void sha_vectors(void) {
     CHECK(!strcmp(hex, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"), "sha256 million a");
 }
 
+/* The engine timers' core (src/proftimers.c, linked into this test as well as the DLL). */
+static LONGLONG qpc_now(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
+static void timers(void) {
+    LARGE_INTEGER f; QueryPerformanceFrequency(&f); double ms = 1000.0 / f.QuadPart;
+    /* limiter patch: exact bytes only; call [Sleep] becomes call rel32 <wrapper>; nop; the import slot is reported */
+    uint8_t buf[PT_LIMITER_LEN + 4]; memcpy(buf, pt_limiter_bytes, PT_LIMITER_LEN);
+    void **slot = NULL; int ok = pt_limiter_patch(buf, (void *)pt_sleep_wrapper, &slot);
+    int32_t rel; memcpy(&rel, buf + 3, 4);
+    CHECK(ok && buf[0] == 0x6a && buf[2] == 0xe8 && buf[7] == 0x90 && (uintptr_t)buf + 7 + rel == (uintptr_t)pt_sleep_wrapper &&
+          (uintptr_t)slot == 0xA2820C && !memcmp(buf + 8, pt_limiter_bytes + 8, PT_LIMITER_LEN - 8), "limiter site patched to call the wrapper (Sleep slot %p)", (void *)slot);
+    memcpy(buf, pt_limiter_bytes, PT_LIMITER_LEN); buf[24] = 0x73;
+    CHECK(!pt_limiter_patch(buf, (void *)pt_sleep_wrapper, NULL) && buf[2] == 0xff, "limiter patch refused when one byte differs");
+    /* limiter wait: a 20 ms Sleep(0) spin through the wrapper is measured as ~20 ms; nothing is counted twice */
+    pt_reset(); pt_take_wait();
+    LONGLONG a = qpc_now(); while ((qpc_now() - a) * ms < 20) pt_sleep_wrapper(0); LONGLONG b = qpc_now();
+    double w = pt_take_wait() * ms, spin = (b - a) * ms;
+    CHECK(w > spin * 0.95 && w <= spin + 0.01, "limiter wait %.3f ms of a %.3f ms Sleep(0) spin", w, spin);
+    CHECK(pt_take_wait() == 0, "no wait after the frame without limiter calls");
+    Sleep(5); pt_sleep_wrapper(0); double w2 = pt_take_wait() * ms;
+    CHECK(w2 < 2, "the time before a frame's first Sleep is not wait (%.3f ms)", w2);
+    /* ticks: six phase calls summed; groups close at the next phase 1; a paused group (counter unchanged) and a
+       group joined mid-tick are not counted */
+    pt_reset(); LONGLONG tk[8];
+    pt_logic_call(4, 0, 500, 7, 7);                                 /* joined mid-tick: ignored */
+    for (int ph = 1; ph <= 6; ph++) pt_logic_call(ph, 0, 1000 * ph, ph == 1 ? 7 : 8, 8);   /* tick: 21000 */
+    for (int ph = 1; ph <= 6; ph++) pt_logic_call(ph, 0, 100, 8, 8);                       /* paused: not a tick */
+    for (int ph = 1; ph <= 6; ph++) pt_logic_call(ph, 0, 10, ph == 1 ? 8 : 9, 9);          /* tick: 60 */
+    pt_logic_call(1, 0, 1, 9, 10);                                  /* closes the last group */
+    unsigned n = pt_take_ticks(tk, 8);
+    CHECK(n == 2 && tk[0] == 21000 && tk[1] == 60, "tick groups: %u (%lld, %lld)", n, n > 0 ? tk[0] : -1, n > 1 ? tk[1] : -1);
+    CHECK(pt_take_ticks(tk, 8) == 0, "ticks are taken once");
+}
+
 static char *read_file(const WCHAR *p) {
     HANDLE f = CreateFileW(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return NULL;
@@ -41,6 +75,7 @@ static long field(const char *rep, const char *key) { const char *p = strstr(rep
 
 int main(void) {
     sha_vectors();
+    timers();
     WCHAR exe[MAX_PATH], dir[MAX_PATH], run[MAX_PATH], dll[MAX_PATH], ini[MAX_PATH], pat[MAX_PATH];
     GetModuleFileNameW(NULL, exe, MAX_PATH); lstrcpyW(dir, exe); *wcsrchr(dir, L'\\') = 0;
     wsprintfW(run, L"%s\\test_run", dir); CreateDirectoryW(run, NULL);
@@ -105,6 +140,12 @@ int main(void) {
         CHECK(samples > 1000, "samples=%ld (>1000 in 3 s at 1 ms)", samples);
         CHECK(!dev || frames > 20, "frames=%ld (presented %d)", frames, presented);
         CHECK(strstr(rep, "logic_frames=unavailable") != NULL, "logic counter disabled on an unknown exe");
+        CHECK(strstr(rep, "\nlimiter_hook=off") && strstr(rep, "\ntick_hook=off") && strstr(rep, "\ntick_ms=unavailable"), "timer hooks off on an unknown exe");
+        { const char *p = strstr(rep, "\nwork_ms_mean="), *q = strstr(rep, "\nframe_ms_mean="), *pf = strstr(rep, "\npotential_fps=");
+          double wm = p ? atof(p + 14) : -1, fm = q ? atof(q + 15) : -2, fps = pf ? atof(pf + 15) : 0;
+          CHECK(p && q && strstr(rep, "\nwork_ms_p99=") && strstr(rep, "\nlimiter_wait_ms_mean=0.000") && wm > 0 && wm <= fm + 0.01 && wm >= fm - 0.05 && fps > 0,
+                "work_ms_mean %.3f = frame_ms_mean %.3f without the limiter hook (potential_fps %.1f)", wm, fm, fps); }
+        CHECK(strstr(rep, "[timeline] second frames logic_frames work_ms tick_ms") != NULL, "timeline has work_ms and tick_ms columns");
         CHECK(strstr(rep, "exe_kind=0") != NULL, "unknown exe identified as kind 0");
         const char *ex = strstr(rep, "[exclusive]"); unsigned top = 0, tc = 0;
         if (ex) { ex = strchr(ex, '\n'); if (ex) sscanf(ex + 1, "%x %u", &top, &tc); }

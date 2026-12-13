@@ -34,7 +34,7 @@ $flags = @('-target', 'x86-windows-gnu', '-std=c11', '-O2', '-Wall', '-Wextra', 
            '-I', (Join-Path $root 'src'), '-I', (Join-Path $root 'third_party\minhook\include'))
 if ($Game -eq 'KW') { $flags += '-DTWE_GAME_KW' }
 $mh = @('src\hook.c', 'src\buffer.c', 'src\trampoline.c', 'src\hde\hde32.c') | ForEach-Object { Join-Path $root "third_party\minhook\$_" }
-$src = @('dllmain.c', 'identity.c', 'd3d9_proxy.c', 'd3dhooks.c', 'profiler.c', 'renderlock.c', 'particlescan.c', 'partquery.c', 'bitsets.c', 'renderskip.c', 'condevents.c', 'updprefetch.c', 'issueguard.c', 'researchclock.c', 'd3dthread.c', 'plugins.c', 'scriptapi.c', 'iat.c', 'fileio.c', 'crashreport.c') | ForEach-Object { Join-Path $root "src\$_" }
+$src = @('dllmain.c', 'identity.c', 'd3d9_proxy.c', 'd3dhooks.c', 'profiler.c', 'proftimers.c', 'renderlock.c', 'particlescan.c', 'partquery.c', 'bitsets.c', 'renderskip.c', 'condevents.c', 'updprefetch.c', 'issueguard.c', 'researchclock.c', 'd3dthread.c', 'plugins.c', 'scriptapi.c', 'iat.c', 'fileio.c', 'crashreport.c') | ForEach-Object { Join-Path $root "src\$_" }
 # Exports: the marker export carries the product name (installers find the DLL by it).
 $def = Join-Path $root 'src\d3d9.def'
 if ($Game -eq 'KW') {
@@ -86,6 +86,7 @@ foreach ($t in Get-ChildItem (Join-Path $root 'tests') -Filter 'test_*.c') {
     if ($t.BaseName -like 'test_engine_*') { $extra = @((Join-Path $root 'tests\engine_image.c'), (Join-Path $root 'src\renderlock.c'), (Join-Path $root 'src\particlescan.c'), (Join-Path $root 'src\partquery.c'), (Join-Path $root 'src\bitsets.c'), (Join-Path $root 'src\renderskip.c'), (Join-Path $root 'src\condevents.c'), (Join-Path $root 'src\updprefetch.c'), (Join-Path $root 'src\issueguard.c'), (Join-Path $root 'src\researchclock.c'), '-Wl,--image-base=0x30000000', '-Wl,--no-dynamicbase', '-Wl,--stack,0x100000') }
     if ($t.BaseName -eq 'test_fileio') { $extra = @((Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
     if ($t.BaseName -eq 'test_crashreport') { $extra = @((Join-Path $root 'src\crashreport.c'), (Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
+    if ($t.BaseName -eq 'test_profiler') { $extra = @((Join-Path $root 'src\proftimers.c')) }
     if ($t.BaseName -eq 'test_plugins') { $extra = @((Join-Path $root 'src\plugins.c'), (Join-Path $root 'src\scriptapi.c')) + $mh + @('-lshell32') }
     if ($t.BaseName -eq 'test_engine_script') { $extra += @((Join-Path $root 'src\scriptapi.c')) + $mh }
     & $ZigPath cc @flags $t.FullName (Join-Path $root 'src\identity.c') @extra -luser32 -lgdi32 -o (Join-Path $build ($t.BaseName + '.exe'))

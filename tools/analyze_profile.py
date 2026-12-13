@@ -70,6 +70,18 @@ def main():
     for k in ('exe_kind', 'capture_seconds', 'samples', 'sample_rate_hz', 'frames', 'fps_avg', 'frame_ms_p50', 'frame_ms_p90', 'frame_ms_p99',
               'frame_ms_max', 'present_ms_avg', 'present_share_pct', 'logic_frames', 'logic_fps', 'cpu_process_pct_of_one_core', 'mem_private_peak_mb', 'va_used_peak_mb', 'device'):
         if k in head: w(f"- {k}: {head[k]}")
+    # How hard the engine works, whatever the frame cap (reports from builds with the profiler timers)
+    work = [k for k in ('limiter_hook', 'work_ms_mean', 'work_ms_p50', 'work_ms_p95', 'work_ms_p99', 'work_ms_max', 'limiter_wait_ms_mean', 'potential_fps',
+                        'tick_hook', 'ticks', 'tick_ms_mean', 'tick_ms_p50', 'tick_ms_p95', 'tick_ms_p99', 'tick_ms_max', 'tick_budget_ms') if k in head]
+    if work:
+        w('\n## Engine work per frame and per simulation tick')
+        for k in work: w(f"- {k}: {head[k]}")
+        if 'tick_ms_mean' in head and 'tick_budget_ms' in head:
+            w(f"- tick_budget_used_pct: {100 * float(head['tick_ms_mean']) / float(head['tick_budget_ms']):.1f}")
+    rows = [l.split() for l in secs.get('timeline', [])]
+    if rows and len(rows[0]) >= 5:
+        busy = sorted(rows, key=lambda r: -float(r[4]))[:5]
+        w('\n## Busiest seconds by tick cost (second frames logic_frames work_ms tick_ms)'); [w('    ' + ' '.join(r)) for r in busy]
     w('\n## Threads (CPU % of one core)'); [w('    ' + l) for l in secs.get('threads', []) if float(l.split()[1]) >= 1.0]
     w('\n## Modules (exclusive samples)'); [w('    ' + l) for l in secs.get('modules', [])]
     w(f'\n## Top exclusive functions (engine image)');

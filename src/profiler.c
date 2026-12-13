@@ -5,6 +5,7 @@
    only on known executables. Reports are plain text beside the DLL (TWEngine_profile_*.txt).
    Observation only: it never writes to engine memory. */
 #include "twe.h"
+#include "proftimers.h"
 #include <tlhelp32.h>
 #include <psapi.h>
 #include <stdio.h>
@@ -14,7 +15,7 @@
 typedef struct { uint32_t key, count, last; } Slot;
 typedef struct { Slot *s; uint32_t mask, used, dropped; } Table;
 typedef struct { DWORD tid; uint32_t start; ULONGLONG cpu; } ThreadRec;
-typedef struct { uint32_t frames, logic; } Second;
+typedef struct { uint32_t frames, logic; float work_ms, tick_ms; } Second;
 
 #define MAX_RA 1024
 #define MAX_THREADS 256
@@ -31,6 +32,14 @@ static SRWLOCK frame_lock = SRWLOCK_INIT;
 static float *frame_ms; static uint32_t nframes, frame_cap, frames_total;
 static LONGLONG present_ticks;
 static uint32_t logic0; static int logic_ok0;
+static uint32_t logic_total; static LONGLONG logic_t0;         /* logic frames since the counter became readable */
+/* Frame work (frame interval minus the limiter's wait) and tick cost (the six GameLogic::update phases summed).
+   limiter_on / tick_on: the hooks are in (known TW 1.9 code); otherwise work = frame interval and ticks are absent. */
+static int limiter_on, tick_on;
+static float *work_ms; static uint32_t nwork; static double wait_ms_sum, sec_work_sum; static uint32_t sec_work_n;
+static float *tick_ms; static uint32_t nticks, tick_cap; static double sec_tick_sum; static uint32_t sec_tick_n;
+extern void (*volatile twe_logic_timer)(int, LONGLONG, LONGLONG, uint32_t, uint32_t);   /* plugins.c */
+int twe_logic_hook_install(void);                                                      /* plugins.c */
 static ThreadRec th0[MAX_THREADS]; static int nth0;
 static ULONGLONG proc_cpu0;
 static SIZE_T peak_private, peak_va;
@@ -162,8 +171,10 @@ static void counters(unsigned long long c[NCTR]) {
 static void capture_start(void) {
     tab_clear(&excl); tab_clear(&incl); tab_clear(&callers);
     samples = failed = 0;
-    AcquireSRWLockExclusive(&frame_lock); nframes = 0; frames_total = 0; present_ticks = 0; last_present = 0; ReleaseSRWLockExclusive(&frame_lock);
-    logic_ok0 = read_logic(&logic0);
+    AcquireSRWLockExclusive(&frame_lock); nframes = 0; frames_total = 0; present_ticks = 0; last_present = 0;
+    nwork = 0; wait_ms_sum = 0; sec_work_sum = 0; sec_work_n = 0; nticks = 0; sec_tick_sum = 0; sec_tick_n = 0; pt_reset();
+    ReleaseSRWLockExclusive(&frame_lock);
+    logic_ok0 = read_logic(&logic0); logic_total = 0; logic_t0 = now();
     nth0 = snapshot_threads(th0, MAX_THREADS); proc_cpu0 = process_cpu();
     peak_private = peak_va = 0; sample_memory();
     nsec = 0; sec_frames0 = 0; sec_logic0 = logic0;
@@ -215,8 +226,33 @@ static void write_report(int final) {
         free(fm);
     }
     emit("present_ms_avg=%.3f\npresent_share_pct=%.2f\n", ft_total ? 1000.0 * pt / qpf / ft_total : 0, 100.0 * pt / qpf / secs);
-    uint32_t lf; if (logic_ok0 && read_logic(&lf)) emit("logic_frames=%u\nlogic_fps=%.2f\n", lf - logic0, (lf - logic0) / secs);
-    else emit("logic_frames=unavailable\n");
+    {   /* how hard the engine works per frame, whatever the frame cap: work = frame interval - limiter wait */
+        AcquireSRWLockExclusive(&frame_lock);
+        uint32_t nw = nwork; double ws = wait_ms_sum; float *wm = nw ? malloc(sizeof(float) * nw) : NULL; if (wm) memcpy(wm, work_ms, sizeof(float) * nw);
+        uint32_t nt = nticks; float *tm = nt ? malloc(sizeof(float) * nt) : NULL; if (tm) memcpy(tm, tick_ms, sizeof(float) * nt);
+        ReleaseSRWLockExclusive(&frame_lock);
+        emit("limiter_hook=%s\n", limiter_on ? "on" : "off (frame interval counted as work)");
+        if (wm) {
+            qsort(wm, nw, sizeof *wm, by_float); double sum = 0; for (uint32_t i = 0; i < nw; i++) sum += wm[i];
+            double mean = sum / nw;
+            emit("work_ms_mean=%.3f\nwork_ms_p50=%.3f\nwork_ms_p95=%.3f\nwork_ms_p99=%.3f\nwork_ms_max=%.3f\nlimiter_wait_ms_mean=%.3f\npotential_fps=%.1f\n",
+                 mean, wm[nw / 2], wm[(uint32_t)(nw * 0.95)], wm[(uint32_t)(nw * 0.99)], wm[nw - 1], ws / nw, mean > 0 ? 1000.0 / mean : 0.0);
+            free(wm);
+        } else emit("work_ms=unavailable\n");
+        emit("tick_hook=%s\n", tick_on ? "on" : "off");
+        if (tm) {
+            qsort(tm, nt, sizeof *tm, by_float); double sum = 0; for (uint32_t i = 0; i < nt; i++) sum += tm[i];
+            emit("ticks=%u\ntick_ms_mean=%.3f\ntick_ms_p50=%.3f\ntick_ms_p95=%.3f\ntick_ms_p99=%.3f\ntick_ms_max=%.3f\ntick_budget_ms=66.7\n",
+                 nt, sum / nt, tm[nt / 2], tm[(uint32_t)(nt * 0.95)], tm[(uint32_t)(nt * 0.99)], tm[nt - 1]);
+            free(tm);
+        } else emit("ticks=0\ntick_ms=unavailable\n");
+    }
+    {   /* counted per second (sampler thread); the counter may become readable after the capture starts (a capture
+           started at load) and restarts at 0 with every new match */
+        double ls = (double)(now() - logic_t0) / qpf;
+        if (logic_ok0) emit("logic_frames=%u\nlogic_fps=%.2f\n", logic_total, ls > 0 ? logic_total / ls : 0.0);
+        else emit("logic_frames=unavailable\n");
+    }
     emit("cpu_process_pct_of_one_core=%.1f\n", (process_cpu() - proc_cpu0) / 1e5 / secs);
     sample_memory();
     emit("mem_private_peak_mb=%.1f\nva_used_peak_mb=%.1f\n", peak_private / 1048576.0, peak_va / 1048576.0);
@@ -301,8 +337,8 @@ static void write_report(int final) {
     if (v) { emit("[inclusive] return_va samples pct (top 1500)\n"); for (uint32_t i = 0; i < n && i < 1500; i++) emit("%08x %u %.3f\n", v[i].key, v[i].count, pct(v[i].count)); free(v); }
     v = sorted(&callers, &n);
     if (v) { emit("[external_callers] return_va samples pct (top 300)\n"); for (uint32_t i = 0; i < n && i < 300; i++) emit("%08x %u %.3f\n", v[i].key, v[i].count, pct(v[i].count)); free(v); }
-    emit("[timeline] second frames logic_frames\n");
-    for (uint32_t i = 0; i < nsec; i++) emit("%u %u %u\n", i + 1, timeline[i].frames, timeline[i].logic);
+    emit("[timeline] second frames logic_frames work_ms tick_ms\n");
+    for (uint32_t i = 0; i < nsec; i++) emit("%u %u %u %.2f %.2f\n", i + 1, timeline[i].frames, timeline[i].logic, timeline[i].work_ms, timeline[i].tick_ms);
     emit("# end\n");
     HANDLE f = CreateFileW(report_path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (f != INVALID_HANDLE_VALUE) { DWORD w; WriteFile(f, out, (DWORD)out_len, &w, NULL); CloseHandle(f); }
@@ -316,9 +352,16 @@ static void capture_stop(void) {
 }
 
 void prof_present(LONGLONG b, LONGLONG e) {
+    LONGLONG wait = pt_take_wait();      /* always taken, so a capture starts with this frame's wait only */
     if (!capturing) return;
     AcquireSRWLockExclusive(&frame_lock);
-    if (last_present && nframes < frame_cap && frame_ms) frame_ms[nframes++] = (float)((b - last_present) * 1000.0 / qpf);
+    if (last_present) {
+        double interval = (b - last_present) * 1000.0 / qpf, w = wait * 1000.0 / qpf, wk = interval - w;
+        if (wk < 0) wk = 0;
+        if (nframes < frame_cap && frame_ms) frame_ms[nframes++] = (float)interval;
+        if (nwork < frame_cap && work_ms) work_ms[nwork++] = (float)wk;
+        wait_ms_sum += w; sec_work_sum += wk; sec_work_n++;
+    }
     last_present = b; frames_total++; present_ticks += e - b;
     ReleaseSRWLockExclusive(&frame_lock);
 }
@@ -342,15 +385,54 @@ static DWORD WINAPI sampler(void *arg) {
         take_sample();
         LONGLONG t = now();
         if (t - last_mem > qpf / 10) { sample_memory(); last_mem = t; }
-        if (t - last_sec >= qpf && nsec < MAX_SECONDS && timeline) {
-            uint32_t lf = 0; read_logic(&lf); uint32_t fr = frames_total;
-            timeline[nsec].frames = fr - sec_frames0; timeline[nsec].logic = logic_ok0 ? lf - sec_logic0 : 0; nsec++;
-            sec_frames0 = fr; sec_logic0 = lf; last_sec += qpf;
+        {   LONGLONG tk[256]; unsigned k = pt_take_ticks(tk, 256);
+            if (k) {
+                AcquireSRWLockExclusive(&frame_lock);
+                for (unsigned i = 0; i < k; i++) { float ms = (float)(tk[i] * 1000.0 / qpf); if (nticks < tick_cap && tick_ms) tick_ms[nticks++] = ms; sec_tick_sum += ms; sec_tick_n++; }
+                ReleaseSRWLockExclusive(&frame_lock);
+            }
+        }
+        if (t - last_sec >= qpf) {
+            uint32_t lf = 0, dl = 0;
+            if (read_logic(&lf)) {
+                if (!logic_ok0) { logic_ok0 = 1; logic0 = sec_logic0 = lf; logic_t0 = t; }   /* became readable now */
+                dl = lf >= sec_logic0 ? lf - sec_logic0 : lf;                                /* new match: restarted at 0 */
+                sec_logic0 = lf; logic_total += dl;
+            }
+            uint32_t fr = frames_total;
+            AcquireSRWLockExclusive(&frame_lock);
+            float wm = sec_work_n ? (float)(sec_work_sum / sec_work_n) : 0, tm = sec_tick_n ? (float)(sec_tick_sum / sec_tick_n) : 0;
+            sec_work_sum = 0; sec_work_n = 0; sec_tick_sum = 0; sec_tick_n = 0;
+            ReleaseSRWLockExclusive(&frame_lock);
+            if (nsec < MAX_SECONDS && timeline) {
+                timeline[nsec].frames = fr - sec_frames0; timeline[nsec].logic = dl; timeline[nsec].work_ms = wm; timeline[nsec].tick_ms = tm; nsec++;
+            }
+            sec_frames0 = fr; last_sec += qpf;
         }
         if (capture_secs > 0 && t - cap_t0 >= (LONGLONG)capture_secs * qpf) { capture_stop(); continue; }
         if (report_secs > 0 && t - last_report >= (LONGLONG)report_secs * qpf) { write_report(0); last_report = t; }
     }
     return 0;
+}
+
+/* The two timer hooks, Tiberium Wars 1.9 only (TWE_S_FL_SITE is defined in sites_tw19.h alone), on the known code
+   layout and the exact bytes: independent of [Engine] Enabled, since baseline runs need them too. */
+static void prof_install_timers(void) {
+#ifdef TWE_S_FL_SITE
+    if (twe_exe_kind != TWE_EXE_GAME || !twe_ini_int(L"Profiler", L"Timers", 1)) { twe_log("profiler: timers off (%s)", twe_exe_kind != TWE_EXE_GAME ? "unknown exe" : "[Profiler] Timers=0"); return; }
+    uint8_t *site = (uint8_t *)TWE_S_FL_SITE; DWORD old; void **slot = NULL;
+    if (VirtualProtect(site, PT_LIMITER_LEN, PAGE_EXECUTE_READWRITE, &old)) {
+        limiter_on = pt_limiter_patch(site, (void *)pt_sleep_wrapper, &slot);
+        VirtualProtect(site, PT_LIMITER_LEN, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), site, PT_LIMITER_LEN);
+        if (limiter_on) pt_set_sleep_slot(slot);
+    }
+    twe_log("profiler: frame-limiter timer %s", limiter_on ? "installed" : "refused (code differs)");
+    twe_logic_timer = pt_logic_call;
+    tick_on = twe_logic_hook_install();
+    if (!tick_on) twe_logic_timer = NULL;
+    twe_log("profiler: tick timer %s", tick_on ? "installed" : "refused");
+#endif
 }
 
 void prof_start(void) {
@@ -368,8 +450,11 @@ void prof_start(void) {
     tab_init(&excl, 17); tab_init(&incl, 17); tab_init(&callers, 14);
     frame_cap = 1u << 20; frame_ms = VirtualAlloc(NULL, frame_cap * sizeof(float), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     timeline = VirtualAlloc(NULL, MAX_SECONDS * sizeof(Second), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    work_ms = VirtualAlloc(NULL, frame_cap * sizeof(float), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    tick_cap = 1u << 18; tick_ms = VirtualAlloc(NULL, tick_cap * sizeof(float), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     if (!main_thread || !text_lo || !excl.s || !incl.s || !callers.s) { twe_log("profiler: setup failed"); return; }
     if (twe_ini_int(L"Profiler", L"FileIO", 0)) twe_fileio_install();
+    prof_install_timers();
     HANDLE t = CreateThread(NULL, 0, sampler, NULL, 0, NULL);
     if (t) { SetThreadPriority(t, THREAD_PRIORITY_TIME_CRITICAL); CloseHandle(t); }
     twe_log("profiler: armed (main thread %lu, text %08x-%08x, interval %u ms); press the hotkey to start/stop a capture",

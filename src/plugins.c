@@ -70,8 +70,15 @@ typedef void (__fastcall *UpdateFn)(void *self, void *edx, int phase);
 static UpdateFn orig_update;
 static uint32_t last_frame;
 static int tick_hooked;
+/* The profiler's tick timer (set by profiler.c; NULL when not profiling): sees every update call's time. */
+void (*volatile twe_logic_timer)(int phase, LONGLONG t0, LONGLONG t1, uint32_t frame_before, uint32_t frame_after);
 static void __fastcall update_hook(void *self, void *edx, int phase) {
-    orig_update(self, edx, phase);
+    void (*timer)(int, LONGLONG, LONGLONG, uint32_t, uint32_t) = twe_logic_timer;
+    if (timer) {
+        uint32_t f0 = api_logic_frame(); LARGE_INTEGER t0, t1;
+        QueryPerformanceCounter(&t0); orig_update(self, edx, phase); QueryPerformanceCounter(&t1);
+        timer(phase, t0.QuadPart, t1.QuadPart, f0, api_logic_frame());
+    } else orig_update(self, edx, phase);
     uint32_t f = api_logic_frame();
     if (f != last_frame) {
         last_frame = f;
@@ -80,16 +87,22 @@ static void __fastcall update_hook(void *self, void *edx, int phase) {
     }
 }
 
+/* Installs the GameLogic::update hook once (shared by plugins' on_logic_tick and the profiler's tick timer). */
+int twe_logic_hook_install(void) {
+    if (tick_hooked) return 1;
+    if (twe_exe_kind != TWE_EXE_GAME) return 0;
+    if (memcmp((const void *)TICK_AT, tick_bytes, sizeof tick_bytes)) { twe_log("logic-tick hook refused (bytes differ)"); return 0; }
+    MH_STATUS s = MH_CreateHook((void *)TICK_AT, (void *)update_hook, (void **)&orig_update);
+    if (s == MH_OK) s = MH_EnableHook((void *)TICK_AT);
+    if (s != MH_OK) { twe_log("logic-tick hook failed: %s", MH_StatusToString(s)); return 0; }
+    tick_hooked = 1; last_frame = api_logic_frame();
+    twe_log("logic-tick hook installed");
+    return 1;
+}
+
 static int __cdecl api_on_logic_tick(TWE_TickFn fn, void *ctx) {
     if (!fn || nticks >= MAXCB || twe_exe_kind != TWE_EXE_GAME) return 0;
-    if (!tick_hooked) {
-        if (memcmp((const void *)TICK_AT, tick_bytes, sizeof tick_bytes)) { twe_log("plugin: logic-tick hook refused (bytes differ)"); return 0; }
-        MH_STATUS s = MH_CreateHook((void *)TICK_AT, (void *)update_hook, (void **)&orig_update);
-        if (s == MH_OK) s = MH_EnableHook((void *)TICK_AT);
-        if (s != MH_OK) { twe_log("plugin: logic-tick hook failed: %s", MH_StatusToString(s)); return 0; }
-        tick_hooked = 1; last_frame = api_logic_frame();
-        twe_log("plugin: logic-tick hook installed");
-    }
+    if (!twe_logic_hook_install()) return 0;
     ticks[nticks].fn = fn; ticks[nticks].ctx = ctx; nticks++;
     return 1;
 }
