@@ -101,12 +101,12 @@ __attribute__((used)) void __cdecl twe_pf_step_as(uintptr_t node) { if (tid() ==
 
 __attribute__((used)) uintptr_t twe_pf_cl_resume = 0, twe_pf_as_resume = 0;
 /* closest search: replaces `fld dword [ebp+0xC]; push ecx; fstp dword [esp]` (7 bytes); flags are dead there. */
-__attribute__((naked)) static void cl_stub(void) {
+__attribute__((naked, unused)) static void cl_stub(void) {   /* unused only in the KW build */
     __asm__ volatile("pushal\n\tpushl %esi\n\tcall _twe_pf_step_cl\n\taddl $4, %esp\n\tpopal\n\t"
                      "flds 0xC(%ebp)\n\tpushl %ecx\n\tfstps (%esp)\n\tjmp *_twe_pf_cl_resume");
 }
 /* all-objects scan: replaces `mov ecx,[esi+4]; mov eax,[ecx]` (5 bytes); flags are dead there. */
-__attribute__((naked)) static void as_stub(void) {
+__attribute__((naked, unused)) static void as_stub(void) {
     __asm__ volatile("pushal\n\tpushl %esi\n\tcall _twe_pf_step_as\n\taddl $4, %esp\n\tpopal\n\t"
                      "movl 4(%esi), %ecx\n\tmovl (%ecx), %eax\n\tjmp *_twe_pf_as_resume");
 }
@@ -117,7 +117,7 @@ static void patch(uintptr_t at, const uint8_t *bytes, unsigned n) {
     VirtualProtect((void *)at, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void *)at, n);
 }
-static void put_jmp(uintptr_t at, void *to, unsigned len) {
+__attribute__((unused)) static void put_jmp(uintptr_t at, void *to, unsigned len) {
     uint8_t b[8] = { 0xE9 };
     int32_t rel = (int32_t)((uintptr_t)to - (at + 5)); memcpy(b + 1, &rel, 4);
     for (unsigned i = 5; i < len; i++) b[i] = 0x90;

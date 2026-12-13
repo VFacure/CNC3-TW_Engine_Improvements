@@ -11,6 +11,13 @@
 #include "engine_image.h"
 #include "twe.h"
 
+#ifdef TWE_GAME_KW
+#include <stdio.h>
+void twe_log(const char *fmt, ...) { (void)fmt; }
+DWORD twe_main_tid;
+int main(void) { printf("SKIP AISpecialPowerThrottle exists only in the Tiberium Wars build\n"); return 0; }
+#else
+
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
 int twe_aithrottle_install(int factor);
@@ -106,3 +113,4 @@ int main(void) {
     printf(failures ? "FAILED (%d)\n" : "ALL PASSED\n", failures);
     return failures != 0;
 }
+#endif

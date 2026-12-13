@@ -33,6 +33,11 @@
 #define PH_CLEAR_FN     0x98F747u   /* thiscall(table): every entry to the free list */
 #define PH_DESTROY_FN   0x98FA0Cu   /* thiscall(table): free every chain and the free list */
 #define PH_FREE_CHAIN   0x990716u   /* thiscall(table; head) ret 4: frees a chain */
+#else
+/* Kane's Wrath: the feature never installs, so its stubs and the TW 1.9 byte tables go unused there. */
+#define PH_FREE_CHAIN   0u
+#pragma clang diagnostic ignored "-Wunused-function"
+#pragma clang diagnostic ignored "-Wunused-const-variable"
 #endif
 
 enum { OLD_N = 11131, FREE_OFF = 0xADEC, IT_OFF = 0xADF0, IT2_OFF = 0xADF4,

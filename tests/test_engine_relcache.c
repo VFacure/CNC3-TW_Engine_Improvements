@@ -8,6 +8,13 @@
 #include "twe.h"
 #include "MinHook.h"
 
+#ifdef TWE_GAME_KW
+#include <stdio.h>
+void twe_log(const char *fmt, ...) { (void)fmt; }
+DWORD twe_main_tid;
+int main(void) { printf("SKIP RelationCache exists only in the Tiberium Wars build\n"); return 0; }
+#else
+
 void twe_log(const char *fmt, ...) { va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n"); }
 DWORD twe_main_tid;
 int twe_relcache_install(void);
@@ -82,3 +89,4 @@ int main(void) {
     printf(failures ? "FAILED (%d)\n" : "ALL PASSED\n", failures);
     return failures != 0;
 }
+#endif

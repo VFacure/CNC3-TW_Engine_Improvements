@@ -1,4 +1,4 @@
-TWEngine 1.0.2 - engine improvements for Command & Conquer 3: Tiberium Wars
+TWEngine 1.1.0 - engine improvements for Command & Conquer 3: Tiberium Wars
 =============================================================================================
 
 WHAT IT IS
@@ -11,6 +11,13 @@ the default for the base game on Steam and the EA app) each improvement stays of
 so, and the rest still works: Direct3D passes through (and chains TWD3D12 or another wrapper), crash
 reports are written. Mods made for 1.9 run on the 1.9 engine, where everything is on.
 It works with mods that use the stock executable (it loads from RetailExe\1.9 for all of them).
+
+HOW MUCH FASTER
+In my heaviest test, a 40-minute skirmish with 7 Brutal AIs and several hundred units on Bordertown
+Beatdown, the game ran at 10.8 fps without TWEngine and 16.5 fps with 1.1.0, and the simulation went
+from 5.4 to 8.3 updates per second (about 50 % faster). That is one run on my PC (i7-7700, RX 580), in
+single player. Part of that comes from the two AI switches below, which only work in single player.
+Small games and 1v1s gain much less, because they weren't slow in these places to begin with.
 
 THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
   Enabled=1             Master switch. 0 turns every improvement below off (the profiler still
@@ -55,9 +62,10 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         SINGLE PLAYER ONLY. In big late games the computer players spend about a
                         quarter of the game's time deciding whether to use their units' special
                         powers, and every check searches the map around the unit. With 4 they check
-                        a quarter as often, so they may use a power a few seconds later than without
-                        it. This changes how the AI plays, so it switches itself off in online and
-                        LAN games and when watching a replay. 0 or 1 = off.
+                        a quarter as often, so they use their powers a little less eagerly, up to a
+                        few seconds later. This changes how the AI plays, so it switches itself off
+                        in online and LAN games and when watching a replay. Values 1 to 16;
+                        1 restores the original behaviour.
   AIBuffScanShare=15     SINGLE PLAYER ONLY. To decide where to cast an area buff, every unit of a computer
                         player that has one searches around all of that player's units, and nearly always
                         finds nothing. With this, when one unit finds nothing, the same player's other units
@@ -82,8 +90,11 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         steps in the same order, but this cannot be proven safe for online games,
                         so it acts only in campaign and skirmish and switches itself off in LAN and
                         online games. Animations may look less smooth while it is active.
-The switches set to 1 above do not change any simulation result, so saves, replays and online play
-are unaffected.
+Every switch that is on by default gives the game's exact results, except AISpecialPowerThrottle and
+AIBuffScanShare. Those two change how the computer players play, so they only work in single player:
+they switch themselves off in LAN and online games and while you watch a replay. A replay you record
+with them on won't play back correctly (it stops early or goes its own way); set both to 0 before
+recording a game you want to keep as a replay. Online play with friends who don't have TWEngine works.
 
 CRASH REPORTS (TWEngine.ini, section [CrashReport]; on)
 When the game crashes, TWEngine writes TWEngine_crash_<date>_<time>_<id>.txt beside cnc3game.dat (what
@@ -103,7 +114,7 @@ from the TWEnginePlugins folder of the mod you start. Plugins can run code every
 tick and patch the game, but only where the game's bytes are exactly what the plugin expects. A plugin
 that changes the simulation will desync online games unless every player has it. Only install plugins
 you trust: a plugin DLL runs native code inside the game. The SDK folder has the C header and a sample plugin.
-New in 0.9.0: plugins can add new functions to the game's Lua scripting (for map and mod scripts). They
+Plugins can also add new functions to the game's Lua scripting (for map and mod scripts). They
 can never replace the game's own script functions. A mod whose scripts call such functions needs the
 plugin on every player's machine.
 
@@ -132,5 +143,3 @@ Close the game. Run TWEngineSetup.exe and press I to install or U to uninstall
 KNOWN LIMITS
 - The improvements are verified with automated tests on the game's own code and have been played
   in a live game. Please report crashes, missing or flickering particles, or any visual change.
-- The biggest single cost measured in your 1v1 games (about 20 % of every frame) is in the
-  Minimap Rotator mod (it re-checks memory four times per frame); that fix belongs to that mod.

@@ -7,6 +7,13 @@
 #include "twe.h"
 #include "spgate.h"
 
+#ifdef TWE_GAME_KW
+#include <stdio.h>
+void twe_log(const char *fmt, ...) { (void)fmt; }
+DWORD twe_main_tid;
+int main(void) { printf("SKIP The single-player gate exists only in the Tiberium Wars build\n"); return 0; }
+#else
+
 static int nlog; static char lastlog[256];
 void twe_log(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(lastlog, sizeof lastlog, fmt, a); va_end(a); nlog++; }
 DWORD twe_main_tid;
@@ -51,3 +58,4 @@ int main(void) {
     printf(failures ? "FAILED (%d)\n" : "ALL PASSED\n", failures);
     return failures != 0;
 }
+#endif

@@ -1,11 +1,13 @@
-# Behaviour neutrality of every TWEngine switch (as of 0.9.0-dev)
+# Behaviour neutrality of every TWEngine switch (as of 1.1.0)
 
 Rule: default-ON only if the simulation stays identical to a player without
-TWEngine (lockstep, saves, replays). Everything else is OFF and labelled. "Proven" below means a test runs the
+TWEngine (lockstep, saves, replays), with one exception the owner allowed on 2026-12-13: a switch that changes the
+simulation may be on by default if it acts only in single-player games and switches itself off in multiplayer and
+replay playback (the gate in `SP_GATE.md`). Everything else is OFF and labelled. "Proven" below means a test runs the
 game's own code (engine-image host, `docs/DECISIONS.md` 7) or the real DLL and compares outputs exactly; the
 default-on switches have since been played in live games.
 
-| Switch (TWEngine.ini) | Default | Side | Why it cannot change the simulation | Test (exact comparison) | Doc |
+| Switch (TWEngine.ini) | Default | Side | Why it cannot change the simulation (or how it is contained) | Test (exact comparison) | Doc |
 |---|---|---|---|---|---|
 | `[Engine] FastRenderLock` | ON | rendering | Replaces the kernel mutex that orders Direct3D calls with a user-mode lock of the same semantics (recursive, owner, timeout, not-owner release fails). Orders rendering only. | `test_engine_renderlock`: semantics incl. timeout and ERROR_NOT_OWNER | RENDER_LOCK.md |
 | `[Engine] ParticleBucketScan` | ON | rendering | Finds each GPU particle buffer's particles through an index; vertex data and order byte-identical. Client-side particles. | `test_engine_particlescan`: engine's own fill, vertex bytes identical | PARTICLE_SCAN.md |
