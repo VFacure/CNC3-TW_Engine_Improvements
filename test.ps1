@@ -5,9 +5,14 @@ $ErrorActionPreference = 'Stop'
 $proj = if ($ProjectRoot) { (Resolve-Path -LiteralPath $ProjectRoot).Path } else { $PSScriptRoot }
 $build = Join-Path $proj 'build'
 $failed = 0
-foreach ($t in Get-ChildItem $build -Filter 'test_*.exe') {
-    Write-Host "== $($t.Name)"
-    Push-Location $build; try { & $t.FullName; if ($LASTEXITCODE -ne 0) { $failed++ } } finally { Pop-Location }
+# The classic build's tests (build\), then the 2025 update build's (build\2025\, on sandbox\exe110 or exe13) if built.
+foreach ($dir in @($build, (Join-Path $build '2025'))) {
+    if (-not (Test-Path (Join-Path $dir 'd3d9.dll'))) { continue }
+    if ($dir -ne $build) { Write-Host '== 2025 update build' }
+    foreach ($t in Get-ChildItem $dir -Filter 'test_*.exe') {
+        Write-Host "== $($t.Name)"
+        Push-Location $dir; try { & $t.FullName; if ($LASTEXITCODE -ne 0) { $failed++ } } finally { Pop-Location }
+    }
 }
 if ($failed) { Write-Host "$failed test program(s) failed"; exit 1 } else { Write-Host 'all test programs passed' }
 Write-Host '== test_setup.ps1'

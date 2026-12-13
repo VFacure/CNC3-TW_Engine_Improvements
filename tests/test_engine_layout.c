@@ -1,10 +1,10 @@
 /* Engine identity by code layout (src/identity.c, src/layout_<game>.h), on the image TWENG_EXE names (default: the
    sandbox copy of the build's game). Never runs engine code.
-   - The build's own engine (TW 1.9 / KW 1.2): every anchor matches; one changed anchor byte fails; a file changed
+   - The build's own engine (TW 1.9 / KW 1.2, or TW 1.10 / KW 1.3 in the 2025 build): every anchor matches; one changed anchor byte fails; a file changed
      outside the code (timestamp, checksum, the 4 GB flag, a resource byte, an appended overlay) is still that
      layout, while a copy with one changed code byte at an engine site is not. With an empty anchor table (a game
      whose anchors are not generated yet) layout recognition is off and the known file hash still identifies it.
-   - Another build (the 2025 updates): the layout does not match, and every engine feature refuses to install even
+   - The game's other build (run it with TWENG_EXE): the layout does not match, and every engine feature refuses to install even
      when the identity is forced, because each one checks its own sites (no patch lands on foreign code).
    Skips when the image is absent. */
 #include <stdio.h>
@@ -22,9 +22,17 @@ static int failures;
 #define CHECK(c, ...) do { if (c) printf("PASS "); else { printf("FAIL "); failures++; } printf(__VA_ARGS__); printf("\n"); } while (0)
 
 #ifdef TWE_GAME_KW
-enum { OWN_STAMP = 0x501830d8u, NEW_STAMP = 0x67b64c7cu };
+enum { CLASSIC_STAMP = 0x501830d8u, U2025_STAMP = 0x67b64c7cu };
 #else
-enum { OWN_STAMP = 0x501755e8u, NEW_STAMP = 0x67b6063au };
+enum { CLASSIC_STAMP = 0x501755e8u, U2025_STAMP = 0x67b6063au };
+#endif
+/* The build's own image and the game's other build (the 2025 update for the classic build, and the reverse). */
+#ifdef TWE_BUILD_2025
+enum { OWN_STAMP = U2025_STAMP, OTHER_STAMP = CLASSIC_STAMP };
+#define OTHER_NAME "the classic build"
+#else
+enum { OWN_STAMP = CLASSIC_STAMP, OTHER_STAMP = U2025_STAMP };
+#define OTHER_NAME "the 2025 update"
 #endif
 
 static uint8_t *slurp(const char *path, size_t *n) {
@@ -57,7 +65,7 @@ int main(void) {
     DWORD stamp = nt->FileHeader.TimeDateStamp; size_t soi = nt->OptionalHeader.SizeOfImage;
     int own = stamp == OWN_STAMP;
     printf("image %s, build stamp %08lx (%s)\n", path, (unsigned long)stamp,
-           own ? TWE_GAME_TITLE : stamp == NEW_STAMP ? "the 2025 update" : "another build");
+           own ? TWE_GAME_TITLE : stamp == OTHER_STAMP ? OTHER_NAME : "another build");
     char canon[65], file[65]; WCHAR wpath[MAX_PATH]; MultiByteToWideChar(CP_ACP, 0, path, -1, wpath, MAX_PATH);
     int kind = twe_identify_file(wpath, canon, file, NULL);
     int layout = twe_layout_ok(img, soi);

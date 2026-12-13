@@ -9,9 +9,9 @@ param([ValidateSet('TW', 'KW')][string]$Game = 'TW', [string]$ProjectRoot)
 $ErrorActionPreference = 'Stop'
 if (-not $ProjectRoot) { $ProjectRoot = Split-Path -Parent $PSScriptRoot }
 $root = $ProjectRoot
-if ($Game -eq 'KW') { $prod = 'KWEngine'; $exe = 'cnc3ep1.dat'; $sub = 'RetailExe\1.2'
+if ($Game -eq 'KW') { $prod = 'KWEngine'; $exe = 'cnc3ep1.dat'; $sub = 'RetailExe\1.2'; $sub2025 = 'RetailExe\1.3'
     $origSha = '42A95042F8BE153CFE9594C21FC0FA7C9E44FF3221F59DF0F3B49565E7F7E23A'; $laaSha = '14CE459E52366A176CC4B9F1E659089D19DA22404060481B61A1CB35C00286AD' }
-else { $prod = 'TWEngine'; $exe = 'cnc3game.dat'; $sub = 'RetailExe\1.9'
+else { $prod = 'TWEngine'; $exe = 'cnc3game.dat'; $sub = 'RetailExe\1.9'; $sub2025 = 'RetailExe\1.10'
     $origSha = 'FB0CB9BBE40AD429743DDABE614150514FFFA9DDBDE1E091A7760E9AB8C21958'; $laaSha = '8864CF6FD29562643F24BB27ADDEE2EA102FEEC8CF753C47358740D8D52489F7' }
 $setup = Join-Path $root "build\${prod}Setup.exe"
 $engine = Join-Path $root "sandbox\exe\$exe"
@@ -65,7 +65,27 @@ $g = NewGame 'changed' { param($d) $b = [IO.File]::ReadAllBytes("$d\$exe"); $b[0
 $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes')
 Check ($r.Code -eq 0 -and ($Game -ne 'TW' -or $r.Out -notmatch 'Note:')) 'changed file (new hash): installed'
 $r = Setup @('uninstall', '--path', $g, '--yes'); Check ((Compare-Object $before (Snapshot $g)) -eq $null) 'changed file: folder identical after uninstall'
-if (Test-Path $other) {
+# The 2025 update: with its DLL in the installer (build\2025\), it is a supported build with its own folder.
+$dll2025 = Join-Path $root 'build\2025\d3d9.dll'
+if ((Test-Path $other) -and (Test-Path $dll2025)) {
+    $sha2025 = (Get-FileHash -Algorithm SHA256 $dll2025).Hash; $shaClassic = (Get-FileHash -Algorithm SHA256 (Join-Path $root 'build\d3d9.dll')).Hash
+    # 2025 folder alone: its own DLL, the full feature set, exact uninstall.
+    $g = Join-Path $run 'u2025'; $d = Join-Path $g $sub2025; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $other (Join-Path $d $exe)
+    $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes'); $st = Setup @('status', '--path', $g)
+    Check ($r.Code -eq 0 -and $r.Out -notmatch 'Note:' -and $st.Out -match '2025 update\) code layout \(all engine features' -and (Get-FileHash -Algorithm SHA256 "$d\d3d9.dll").Hash -eq $sha2025) '2025 build: installed with the 2025 DLL and every feature'
+    $r = Setup @('uninstall', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) '2025 build: folder identical after uninstall'
+    # Both builds in one game folder: each gets its DLL, one manifest each, uninstall restores both.
+    $g = NewGame 'bothbuilds' $null; $d = Join-Path $g $sub2025; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $other (Join-Path $d $exe)
+    $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes')
+    Check ($r.Code -eq 0 -and (Get-FileHash -Algorithm SHA256 "$g\$sub\d3d9.dll").Hash -eq $shaClassic -and (Get-FileHash -Algorithm SHA256 "$d\d3d9.dll").Hash -eq $sha2025 -and (Test-Path "$g\$sub\$prod.install.txt") -and (Test-Path "$d\$prod.install.txt")) 'both builds: each folder gets its own DLL and manifest'
+    $r = Setup @('status', '--path', $g); Check ($r.Code -eq 0 -and ([regex]::Matches($r.Out, "${prod}: installed")).Count -eq 2) 'both builds: status lists both as installed'
+    $r = Setup @('uninstall', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) 'both builds: game folder identical after uninstall'
+    # A 2025 executable in the classic folder: picked by its code layout, so it gets the 2025 DLL.
+    $g = NewGame 'swapped' { param($x) Copy-Item -Force $other "$x\$exe" }
+    $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes')
+    Check ($r.Code -eq 0 -and (Get-FileHash -Algorithm SHA256 "$g\$sub\d3d9.dll").Hash -eq $sha2025) '2025 exe in the classic folder: gets the 2025 DLL'
+    $r = Setup @('uninstall', '--path', $g, '--yes'); Check ((Compare-Object $before (Snapshot $g)) -eq $null) '2025 exe in the classic folder: identical after uninstall'
+} elseif (Test-Path $other) {
     $g = NewGame 'otherbuild' { param($d) Copy-Item -Force $other "$d\$exe" }
     $before = Snapshot $g; $r = Setup @('install', '--path', $g, '--yes', '--laa')
     # The 4 GB flag is left as the file has it: off stays off (it is tested on the build's own engine only), and a build

@@ -10,11 +10,16 @@
 .PARAMETER Game
     TW (default): TWEngine for Tiberium Wars 1.9. KW: KWEngine for Kane's Wrath 1.2, the same source built
     with -DTWE_GAME_KW (called by ..\CNC3-KW_Engine_Improvements\build.ps1).
+.PARAMETER Build
+    all (default): the classic build (TW 1.9 / KW 1.2) into build\, and the 2025 update (TW 1.10 / KW 1.3, with
+    -DTWE_BUILD_2025) into build\2025\ when its sites header exists; the installer carries both DLLs.
+    classic or 2025: only that one (no installer or package for 2025 alone).
 .PARAMETER ProjectRoot
     The project that receives build\, dist-dev\, dist\ and supplies kits\release\<product>.ini and
     README-<product>.txt. Default: this project.
 #>
-param([string]$ZigPath, [switch]$Release, [ValidateSet('TW', 'KW')][string]$Game = 'TW', [string]$ProjectRoot)
+param([string]$ZigPath, [switch]$Release, [ValidateSet('TW', 'KW')][string]$Game = 'TW', [string]$ProjectRoot,
+      [ValidateSet('all', 'classic', '2025')][string]$Build = 'all')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $proj = if ($ProjectRoot) { (Resolve-Path -LiteralPath $ProjectRoot).Path } else { $root }
@@ -28,23 +33,29 @@ if (-not $ZigPath) { $c = Get-Command zig -ErrorAction SilentlyContinue; if ($c)
 if (-not $ZigPath -or -not (Test-Path -LiteralPath $ZigPath)) { throw 'Zig 0.13.0 not found: pass -ZigPath or set ZIG_EXE.' }
 if ((& $ZigPath version) -ne '0.13.0') { throw 'Zig 0.13.0 is required.' }
 
-$build = Join-Path $proj 'build'
-New-Item -ItemType Directory -Force -Path $build | Out-Null
+$buildDir = Join-Path $proj 'build'
+New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $flags = @('-target', 'x86-windows-gnu', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
            '-I', (Join-Path $root 'src'), '-I', (Join-Path $root 'third_party\minhook\include'))
 if ($Game -eq 'KW') { $flags += '-DTWE_GAME_KW' }
+# The 2025 update build exists once its generated sites header does (sites_tw110.h / sites_kw13.h).
+$sites2025 = Join-Path $root ('src\' + $(if ($Game -eq 'KW') { 'sites_kw13.h' } else { 'sites_tw110.h' }))
+$variants = @()
+if ($Build -ne '2025') { $variants += 'classic' }
+if ($Build -ne 'classic') {
+    if (Test-Path $sites2025) { $variants += '2025' }
+    elseif ($Build -eq '2025') { throw "No $(Split-Path -Leaf $sites2025): the 2025 build cannot be made yet." }
+    else { "no $(Split-Path -Leaf $sites2025) yet: the 2025 update build is skipped" }
+}
 $mh = @('src\hook.c', 'src\buffer.c', 'src\trampoline.c', 'src\hde\hde32.c') | ForEach-Object { Join-Path $root "third_party\minhook\$_" }
 $src = @('dllmain.c', 'identity.c', 'd3d9_proxy.c', 'd3dhooks.c', 'profiler.c', 'proftimers.c', 'spgate.c', 'relcache.c', 'renderlock.c', 'particlescan.c', 'partquery.c', 'pairhash.c', 'partfast.c', 'bitsets.c', 'renderskip.c', 'condevents.c', 'updprefetch.c', 'aithrottle.c', 'aibuffshare.c', 'issueguard.c', 'researchclock.c', 'd3dthread.c', 'plugins.c', 'scriptapi.c', 'iat.c', 'fileio.c', 'crashreport.c') | ForEach-Object { Join-Path $root "src\$_" }
 # Exports: the marker export carries the product name (installers find the DLL by it).
 $def = Join-Path $root 'src\d3d9.def'
 if ($Game -eq 'KW') {
-    $def = Join-Path $build 'd3d9_kw.def'
+    $def = Join-Path $buildDir 'd3d9_kw.def'
     (Get-Content -Raw (Join-Path $root 'src\d3d9.def')).Replace('TWEngine_Version=', 'KWEngine_Version=') | Set-Content -NoNewline -Encoding ascii $def
 }
 $src += $def
-
-& $ZigPath cc @flags -shared @src @mh -lwinmm -lshell32 -o (Join-Path $build 'd3d9.dll')
-if ($LASTEXITCODE -ne 0) { throw "$prod build failed." }
 
 # Reproducible output: zero the link timestamps (COFF header and debug directory entries).
 function Clear-PeTimestamps([string]$Path) {
@@ -73,36 +84,61 @@ function Clear-PeTimestamps([string]$Path) {
     }
     [IO.File]::WriteAllBytes($Path, $b)
 }
-Clear-PeTimestamps (Join-Path $build 'd3d9.dll')
 
-# Sample plugin (SDK example; also used by tests\test_plugins.c).
-& $ZigPath cc @flags -shared -I (Join-Path $root 'sdk') (Join-Path $root 'sdk\sample\sample_plugin.c') -o (Join-Path $build 'sample_plugin.dll')
+# Sample plugin (SDK example; also used by tests\test_plugins.c, which loads it from its own folder).
+& $ZigPath cc @flags -shared -I (Join-Path $root 'sdk') (Join-Path $root 'sdk\sample\sample_plugin.c') -o (Join-Path $buildDir 'sample_plugin.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Sample plugin build failed.' }
-Clear-PeTimestamps (Join-Path $build 'sample_plugin.dll')
+Clear-PeTimestamps (Join-Path $buildDir 'sample_plugin.dll')
 
-foreach ($t in Get-ChildItem (Join-Path $root 'tests') -Filter 'test_*.c') {
-    $extra = @()
-    # Tests that map the engine image at 0x400000 must themselves live elsewhere.
-    if ($t.BaseName -like 'test_engine_*') { $extra = @((Join-Path $root 'tests\engine_image.c'), (Join-Path $root 'src\renderlock.c'), (Join-Path $root 'src\particlescan.c'), (Join-Path $root 'src\partquery.c'), (Join-Path $root 'src\pairhash.c'), (Join-Path $root 'src\partfast.c'), (Join-Path $root 'src\bitsets.c'), (Join-Path $root 'src\renderskip.c'), (Join-Path $root 'src\condevents.c'), (Join-Path $root 'src\updprefetch.c'), (Join-Path $root 'src\aithrottle.c'), (Join-Path $root 'src\aibuffshare.c'), (Join-Path $root 'src\issueguard.c'), (Join-Path $root 'src\researchclock.c'), (Join-Path $root 'src\spgate.c'), '-Wl,--image-base=0x30000000', '-Wl,--no-dynamicbase', '-Wl,--stack,0x100000') }
-    if ($t.BaseName -eq 'test_fileio') { $extra = @((Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
-    if ($t.BaseName -eq 'test_crashreport') { $extra = @((Join-Path $root 'src\crashreport.c'), (Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
-    if ($t.BaseName -eq 'test_profiler') { $extra = @((Join-Path $root 'src\proftimers.c')) }
-    if ($t.BaseName -eq 'test_plugins') { $extra = @((Join-Path $root 'src\plugins.c'), (Join-Path $root 'src\scriptapi.c')) + $mh + @('-lshell32') }
-    if ($t.BaseName -eq 'test_engine_script') { $extra += @((Join-Path $root 'src\scriptapi.c')) + $mh }
-    if ($t.BaseName -eq 'test_engine_relcache') { $extra += @((Join-Path $root 'src\relcache.c')) + $mh }
-    & $ZigPath cc @flags $t.FullName (Join-Path $root 'src\identity.c') @extra -luser32 -lgdi32 -o (Join-Path $build ($t.BaseName + '.exe'))
-    if ($LASTEXITCODE -ne 0) { throw "Test build failed: $($t.Name)" }
+function Build-Variant([string]$v) {
+    $out = if ($v -eq '2025') { Join-Path $buildDir '2025' } else { $buildDir }
+    $label = if ($v -eq '2025') { 'd3d9.dll (2025 update)' } else { 'd3d9.dll' }
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $vflags = $flags + $(if ($v -eq '2025') { @('-DTWE_BUILD_2025') } else { @() })
+    & $ZigPath cc @vflags -shared @src @mh -lwinmm -lshell32 -o (Join-Path $out 'd3d9.dll')
+    if ($LASTEXITCODE -ne 0) { throw "$prod build failed ($v)." }
+
+    Clear-PeTimestamps (Join-Path $out 'd3d9.dll')
+    if ($out -ne $buildDir) { Copy-Item -Force (Join-Path $buildDir 'sample_plugin.dll') $out }
+
+    foreach ($t in Get-ChildItem (Join-Path $root 'tests') -Filter 'test_*.c') {
+        $extra = @()
+        # Tests that map the engine image at 0x400000 must themselves live elsewhere.
+        if ($t.BaseName -like 'test_engine_*') { $extra = @((Join-Path $root 'tests\engine_image.c'), (Join-Path $root 'src\renderlock.c'), (Join-Path $root 'src\particlescan.c'), (Join-Path $root 'src\partquery.c'), (Join-Path $root 'src\pairhash.c'), (Join-Path $root 'src\partfast.c'), (Join-Path $root 'src\bitsets.c'), (Join-Path $root 'src\renderskip.c'), (Join-Path $root 'src\condevents.c'), (Join-Path $root 'src\updprefetch.c'), (Join-Path $root 'src\aithrottle.c'), (Join-Path $root 'src\aibuffshare.c'), (Join-Path $root 'src\issueguard.c'), (Join-Path $root 'src\researchclock.c'), (Join-Path $root 'src\spgate.c'), '-Wl,--image-base=0x30000000', '-Wl,--no-dynamicbase', '-Wl,--stack,0x100000') }
+        if ($t.BaseName -eq 'test_fileio') { $extra = @((Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
+        if ($t.BaseName -eq 'test_crashreport') { $extra = @((Join-Path $root 'src\crashreport.c'), (Join-Path $root 'src\iat.c'), (Join-Path $root 'src\fileio.c')) }
+        if ($t.BaseName -eq 'test_profiler') { $extra = @((Join-Path $root 'src\proftimers.c')) }
+        if ($t.BaseName -eq 'test_plugins') { $extra = @((Join-Path $root 'src\plugins.c'), (Join-Path $root 'src\scriptapi.c')) + $mh + @('-lshell32') }
+        if ($t.BaseName -eq 'test_engine_script') { $extra += @((Join-Path $root 'src\scriptapi.c')) + $mh }
+        if ($t.BaseName -eq 'test_engine_relcache') { $extra += @((Join-Path $root 'src\relcache.c')) + $mh }
+        & $ZigPath cc @vflags $t.FullName (Join-Path $root 'src\identity.c') @extra -luser32 -lgdi32 -o (Join-Path $out ($t.BaseName + '.exe'))
+        if ($LASTEXITCODE -ne 0) { throw "Test build failed: $($t.Name)" }
+    }
+    Get-FileHash -Algorithm SHA256 (Join-Path $out 'd3d9.dll') | ForEach-Object { "$label  $($_.Hash.ToLowerInvariant())" }
 }
-Get-FileHash -Algorithm SHA256 (Join-Path $build 'd3d9.dll') | ForEach-Object { "d3d9.dll  $($_.Hash.ToLowerInvariant())" }
+foreach ($v in $variants) { Build-Variant $v }
+if ($variants -notcontains 'classic') { return }
 
 # Installer: setup stub + appended payload. Layout: files, then a table of 136-byte entries
 # (name[64], offset u32, size u32, sha256 hex[64]), then count u32, table offset u32, "TWEPAYL1".
-$stub = Join-Path $build 'setup_stub.exe'
-& $ZigPath cc @flags -municode (Join-Path $root 'src\setup\setup.c') (Join-Path $root 'src\identity.c') -ladvapi32 -o $stub
+$stub = Join-Path $buildDir 'setup_stub.exe'
+$setupSrc = @((Join-Path $root 'src\setup\setup.c'), (Join-Path $root 'src\identity.c'))
+$setupFlags = @()
+if ($variants -contains '2025') {
+    # The installer recognises both builds: identity.c a second time, for the 2025 layout, its symbols renamed.
+    $id2025 = Join-Path $buildDir 'identity_2025.o'
+    $ren = 'twe_exe_kind', 'twe_exe_sha_canon', 'twe_exe_sha_file', 'twe_addr', 'twe_layout_anchors', 'twe_layout_ok',
+           'twe_sha256', 'twe_hex', 'twe_identify_file', 'twe_identify' | ForEach-Object { "-D${_}=${_}_2025" }
+    & $ZigPath cc @flags -DTWE_BUILD_2025 @ren -c (Join-Path $root 'src\identity.c') -o $id2025
+    if ($LASTEXITCODE -ne 0) { throw 'Setup build failed (2025 identity).' }
+    $setupSrc += $id2025; $setupFlags += '-DTWE_HAVE_2025'
+}
+& $ZigPath cc @flags @setupFlags -municode @setupSrc -ladvapi32 -o $stub
 if ($LASTEXITCODE -ne 0) { throw 'Setup build failed.' }
 Clear-PeTimestamps $stub
-$files = @(@{ Name = 'd3d9.dll'; Path = (Join-Path $build 'd3d9.dll') },
-           @{ Name = "$prod.ini"; Path = (Join-Path $proj "kits\release\$prod.ini") })
+$files = @(@{ Name = 'd3d9.dll'; Path = (Join-Path $buildDir 'd3d9.dll') })
+if ($variants -contains '2025') { $files += @{ Name = 'd3d9_2025.dll'; Path = (Join-Path $buildDir '2025\d3d9.dll') } }
+$files += @{ Name = "$prod.ini"; Path = (Join-Path $proj "kits\release\$prod.ini") }
 $ms = New-Object IO.MemoryStream
 $stubBytes = [IO.File]::ReadAllBytes($stub); $ms.Write($stubBytes, 0, $stubBytes.Length)
 $table = New-Object IO.MemoryStream
@@ -117,8 +153,8 @@ foreach ($f in $files) {
 $tableOff = [uint32]$ms.Length; $tb = $table.ToArray(); $ms.Write($tb, 0, $tb.Length)
 $ms.Write([BitConverter]::GetBytes([uint32]$files.Count), 0, 4); $ms.Write([BitConverter]::GetBytes($tableOff), 0, 4)
 $magic = [Text.Encoding]::ASCII.GetBytes('TWEPAYL1'); $ms.Write($magic, 0, 8)
-[IO.File]::WriteAllBytes((Join-Path $build "${prod}Setup.exe"), $ms.ToArray())
-Get-FileHash -Algorithm SHA256 (Join-Path $build "${prod}Setup.exe") | ForEach-Object { "${prod}Setup.exe  $($_.Hash.ToLowerInvariant())" }
+[IO.File]::WriteAllBytes((Join-Path $buildDir "${prod}Setup.exe"), $ms.ToArray())
+Get-FileHash -Algorithm SHA256 (Join-Path $buildDir "${prod}Setup.exe") | ForEach-Object { "${prod}Setup.exe  $($_.Hash.ToLowerInvariant())" }
 
 # Player package: dist-dev\<product>-<version>\{<product>Setup.exe, README-<product>.txt, SDK\, SHA256SUMS.txt};
 # with -Release also dist\<product>-<version>, which is immutable once it exists.
@@ -126,10 +162,10 @@ $ver = (Select-String -Path (Join-Path $root 'src\game.h') -Pattern "TWE_${Game}
 $kit = Join-Path $proj "dist-dev\$prod-$ver"
 if (Test-Path $kit) { Remove-Item -Recurse -Force $kit }
 New-Item -ItemType Directory -Force -Path $kit | Out-Null
-Copy-Item -Force (Join-Path $build "${prod}Setup.exe") $kit
+Copy-Item -Force (Join-Path $buildDir "${prod}Setup.exe") $kit
 Copy-Item -Force (Join-Path $proj "README-$prod.txt") $kit
 $sdk = Join-Path $kit 'SDK'; New-Item -ItemType Directory -Force -Path $sdk | Out-Null
-Copy-Item -Force (Join-Path $root 'sdk\twengine_plugin.h'), (Join-Path $root 'sdk\README-SDK.txt'), (Join-Path $root 'sdk\sample\sample_plugin.c'), (Join-Path $build 'sample_plugin.dll') $sdk
+Copy-Item -Force (Join-Path $root 'sdk\twengine_plugin.h'), (Join-Path $root 'sdk\README-SDK.txt'), (Join-Path $root 'sdk\sample\sample_plugin.c'), (Join-Path $buildDir 'sample_plugin.dll') $sdk
 Get-ChildItem $kit -File -Recurse | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object FullName | ForEach-Object {
     "{0}  {1}" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant(), $_.FullName.Substring($kit.Length + 1) } |
     Set-Content -Encoding ascii (Join-Path $kit 'SHA256SUMS.txt')
@@ -148,7 +184,7 @@ $dxvk = Join-Path $root 'sandbox\thirdparty\dxvk-2.6.2'
 if ($Game -eq 'TW' -and (Test-Path (Join-Path $dxvk 'x32\d3d9.dll'))) {
     $kit2 = Join-Path $root 'dist-dev\profiler-dxvk'
     New-Item -ItemType Directory -Force -Path $kit2 | Out-Null
-    Copy-Item -Force (Join-Path $build 'd3d9.dll') $kit2
+    Copy-Item -Force (Join-Path $buildDir 'd3d9.dll') $kit2
     Copy-Item -Force (Join-Path $root 'kits\profiler-dxvk\TWEngine.ini') $kit2
     Copy-Item -Force (Join-Path $dxvk 'x32\d3d9.dll') (Join-Path $kit2 'dxvk_d3d9.dll')
     Copy-Item -Force (Join-Path $dxvk 'LICENSE') (Join-Path $kit2 'DXVK-LICENSE.txt')

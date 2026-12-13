@@ -12,7 +12,9 @@
    engine's only if a relationship or a team's owner changes in the middle of that frame: the change is then seen
    from the next frame (1/15 s later). Main thread only (other threads call the engine as before). The single-player
    gate is read once per logic frame, so a switch to multiplayer or playback (which starts a new game) is seen at once.
-   Gate: the build's code layout plus the exact bytes of 0x5762E9, 0x57221A and 0x56A305. */
+   Gate: the build's code layout plus the exact bytes of 0x5762E9, 0x57221A and 0x56A305 (TW 1.9 addresses), except
+   the four call displacements, which a relink moves (TW 1.10): those calls must reach the two functions above and,
+   from both, the same map lookup. */
 #include "twe.h"
 #include "spgate.h"
 #include "MinHook.h"
@@ -28,6 +30,22 @@ static const uint8_t player_bytes[50] = {
     0xff,0x72,0x48,0x8d,0x48,0x04,0xe8,0x50,0x8c,0xee,0xff,0x85,0xc0,0x74,0x05,0x8b,0x40,0x08,0xeb,0x03,0x33,0xc0,0x40,0xc2,
     0x04,0x00 };
 static const uint8_t owner_bytes[12] = { 0x8b,0x41,0x04,0x85,0xc0,0x75,0x01,0xc3,0x8b,0x40,0x08,0xc3 };
+
+/* The code at at equals bytes except the rel32 fields of the calls at the listed offsets (the E8 byte), whose
+   targets go to out[] in the same order. */
+static int same_code(uintptr_t at, const uint8_t *bytes, unsigned n, const unsigned *calls, unsigned nc, uintptr_t *out) {
+    const uint8_t *p = (const uint8_t *)at;
+    for (unsigned i = 0; i < n; i++) {
+        int masked = 0;
+        for (unsigned c = 0; c < nc; c++) if (i > calls[c] && i <= calls[c] + 4) masked = 1;
+        if (!masked && p[i] != bytes[i]) return 0;
+    }
+    for (unsigned c = 0; c < nc; c++) {
+        if (p[calls[c]] != 0xE8) return 0;
+        int32_t rel; memcpy(&rel, p + calls[c] + 1, 4); out[c] = at + calls[c] + 5 + (uintptr_t)rel;
+    }
+    return 1;
+}
 
 typedef int (__fastcall *RelFn)(void *player, void *edx, void *team);
 static RelFn orig_rel;
@@ -63,8 +81,12 @@ static int __fastcall rel_hook(void *player, void *edx, void *team) {
 
 int twe_relcache_install(void) {
     if (twe_exe_kind != TWE_EXE_GAME) { twe_log("RelationCache: unknown exe, not installed"); return 0; }
-    if (memcmp((const void *)TWE_S_RC2_FN, fn_bytes, sizeof fn_bytes) || memcmp((const void *)TWE_S_RC2_PLAYER_FN, player_bytes, sizeof player_bytes) ||
-        memcmp((const void *)TWE_S_RC2_OWNER_FN, owner_bytes, sizeof owner_bytes)) { twe_log("RelationCache: code differs, not installed"); return 0; }
+    static const unsigned fn_calls[] = { 30, 46, 54 }, player_calls[] = { 30 };
+    uintptr_t ft[3], pt[1];
+    if (!same_code(TWE_S_RC2_FN, fn_bytes, sizeof fn_bytes, fn_calls, 3, ft) ||
+        !same_code(TWE_S_RC2_PLAYER_FN, player_bytes, sizeof player_bytes, player_calls, 1, pt) ||
+        memcmp((const void *)TWE_S_RC2_OWNER_FN, owner_bytes, sizeof owner_bytes) ||
+        ft[1] != TWE_S_RC2_OWNER_FN || ft[2] != TWE_S_RC2_PLAYER_FN || ft[0] != pt[0]) { twe_log("RelationCache: code differs, not installed"); return 0; }
     MH_STATUS s = MH_CreateHook((void *)TWE_S_RC2_FN, (void *)rel_hook, (void **)&orig_rel);
     if (s == MH_OK) s = MH_EnableHook((void *)TWE_S_RC2_FN);
     if (s != MH_OK) { twe_log("RelationCache: hook failed: %s", MH_StatusToString(s)); return 0; }

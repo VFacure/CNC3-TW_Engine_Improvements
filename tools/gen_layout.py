@@ -2,6 +2,8 @@
 
     python tools/gen_layout.py TW <Tiberium Wars 1.9 cnc3game.dat>     -> src/layout_tw19.h
     python tools/gen_layout.py KW <Kane's Wrath 1.2 cnc3ep1.dat>       -> src/layout_kw12.h
+    python tools/gen_layout.py TW110 <Tiberium Wars 1.10 cnc3game.dat>  -> src/layout_tw110.h (the 2025 update)
+    python tools/gen_layout.py KW13 <Kane's Wrath 1.3 cnc3ep1.dat>     -> src/layout_kw13.h (the 2025 update)
     python tools/gen_layout.py KW --empty                              -> src/layout_kw12.h with no anchors
 
 The engine is recognised by its code, not by the file's hash (identity.c): every engine address the game's
@@ -17,7 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 GAMES = {'TW': ('sites_tw19.h', 'layout_tw19.h', 'Tiberium Wars 1.9'),
-         'KW': ('sites_kw12.h', 'layout_kw12.h', "Kane's Wrath 1.2")}
+         'KW': ('sites_kw12.h', 'layout_kw12.h', "Kane's Wrath 1.2"),
+         'TW110': ('sites_tw110.h', 'layout_tw110.h', 'Tiberium Wars 1.10 (2025 update)'),
+         'KW13': ('sites_kw13.h', 'layout_kw13.h', "Kane's Wrath 1.3 (2025 update)")}
 ANCHOR = 16
 
 

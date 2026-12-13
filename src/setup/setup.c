@@ -1,10 +1,12 @@
-/* TWEngineSetup: installer and uninstaller for TWEngine (Tiberium Wars 1.9; KWEngine for Kane's Wrath 1.2).
-   Any build of the game installs; the engine features need the build's code layout and stay off elsewhere.
+/* TWEngineSetup: installer and uninstaller for TWEngine (Tiberium Wars 1.9 and 1.10; KWEngine for Kane's Wrath 1.2
+   and 1.3). Each build of the game has its own folder (RetailExe\<version>) and its own DLL: the installer handles
+   every build folder it finds, each with its own manifest. Any build of the game installs; the engine features
+   need that build's code layout and stay off elsewhere.
    It never modifies the game executable, except the optional 4 GB flag (--laa, below). Install adds d3d9.dll + TWEngine.ini beside cnc3game.dat;
    a file already there is backed up (or, for a foreign d3d9.dll, kept and chained) and every action is
    recorded with hashes in TWEngine.install.txt. Uninstall reverses it and verifies the restored
    files byte for byte.
-   Usage: TWEngineSetup.exe [status|install|uninstall] [--path <game or RetailExe\1.9 folder>] [--yes] [--dry-run] [--laa]
+   Usage: TWEngineSetup.exe [status|install|uninstall] [--path <game folder or one RetailExe\<version> folder>] [--yes] [--dry-run] [--laa]
    --laa (install): also set the 4 GB (Large Address Aware) flag in cnc3game.dat; uninstall clears it.
    With no command it shows the status and asks. The payload (files to install) is appended to this
    exe by build.ps1. */
@@ -25,6 +27,33 @@ typedef struct { char name[64]; uint32_t off, size; char sha[65]; } Entry;
 static Entry payload[MAX_FILES]; static unsigned npayload; static uint8_t *self_bytes;
 static WCHAR dir[MAX_PATH];        /* folder holding cnc3game.dat, with trailing backslash */
 static int dry, yes, want_laa;
+
+/* The game's builds: the classic one and, when this installer carries it, the 2025 update. Each has its folder,
+   its DLL in the payload (installed as d3d9.dll) and its own layout check (identity.c, compiled once per build). */
+#ifdef TWE_HAVE_2025
+int twe_identify_file_2025(const WCHAR *path, char canon[65], char file[65], TweAddrs *addr);
+#endif
+typedef struct { const WCHAR *subdir; const char *title; const char *dll; int kind; int (*identify)(const WCHAR *, char *, char *, TweAddrs *); } Build;
+static const Build builds[] = {
+    { TWE_CLASSIC_SUBDIR_W, TWE_CLASSIC_TITLE, "d3d9.dll", TWE_EXE_GAME, twe_identify_file },
+#ifdef TWE_HAVE_2025
+#  ifdef TWE_GAME_KW
+    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", TWE_EXE_KW13, twe_identify_file_2025 },
+#  else
+    { TWE_U2025_SUBDIR_W, TWE_U2025_TITLE, "d3d9_2025.dll", TWE_EXE_TW110, twe_identify_file_2025 },
+#  endif
+#endif
+};
+#define NBUILDS (sizeof builds / sizeof *builds)
+static const Build *cur = &builds[0];          /* the build of the folder being handled */
+/* The name a payload file gets in the current folder, or NULL when it belongs to another build. */
+static const char *target_name(const char *pname) {
+    for (unsigned i = 0; i < NBUILDS; i++)
+        if (!strcmp(pname, builds[i].dll)) return &builds[i] == cur ? "d3d9.dll" : NULL;
+    return pname;
+}
+/* 1 when the file at path has the current build's code layout. */
+static int has_layout(const WCHAR *path, char canon[65], char file[65]) { return cur->identify(path, canon, file, NULL) == cur->kind; }
 
 /* ---------- small helpers ---------- */
 static void die(const char *msg) { printf("ERROR: %s\nNothing further was changed.\n", msg); exit(2); }
@@ -81,19 +110,39 @@ static void load_payload(void) {
 }
 
 /* ---------- locating the game ---------- */
+/* The folders to handle: one RetailExe\<version> folder given directly, or every build folder of a game folder. */
+typedef struct { WCHAR dir[MAX_PATH]; const Build *b; } Target;
+static Target targets[4]; static unsigned ntargets;
+/* A folder's build: the one whose code layout the executable has, else the one the folder is named after. */
+static const Build *pick_build(const WCHAR *exe, const WCHAR *folder) {
+    char c[65], f[65];
+    for (unsigned i = 0; i < NBUILDS; i++) if (builds[i].identify(exe, c, f, NULL) == builds[i].kind) return &builds[i];
+    size_t lb = wcslen(folder);
+    for (unsigned i = 0; i < NBUILDS; i++) {
+        size_t ls = wcslen(builds[i].subdir);
+        if (lb >= ls && !_wcsicmp(folder + lb - ls, builds[i].subdir)) return &builds[i];
+    }
+    return &builds[0];
+}
 static int try_dir(const WCHAR *in) {
     WCHAR base[MAX_PATH], p[MAX_PATH]; size_t n;
     swprintf(base, MAX_PATH, L"%ls", in); n = wcslen(base);
     while (n && (base[n - 1] == L'\\' || base[n - 1] == L'/')) base[--n] = 0;
-    const WCHAR *subs[] = { L"\\", L"\\" TWE_EXE_SUBDIR_W L"\\" };
-    for (unsigned i = 0; i < 2; i++) {
-        swprintf(p, MAX_PATH, L"%ls%ls" TWE_EXE_NAME_W, base, subs[i]);
-        if (exists(p)) { swprintf(dir, MAX_PATH, L"%ls%ls", base, subs[i]); return 1; }
+    ntargets = 0;
+    swprintf(p, MAX_PATH, L"%ls\\" TWE_EXE_NAME_W, base);
+    if (exists(p)) {                       /* the folder itself */
+        swprintf(targets[0].dir, MAX_PATH, L"%ls\\", base); targets[0].b = pick_build(p, base); ntargets = 1; return 1;
     }
-    return 0;
+    for (unsigned i = 0; i < NBUILDS; i++) {   /* the game folder: each build folder present */
+        WCHAR d[MAX_PATH]; swprintf(d, MAX_PATH, L"%ls\\%ls", base, builds[i].subdir);
+        swprintf(p, MAX_PATH, L"%ls\\" TWE_EXE_NAME_W, d);
+        if (exists(p)) { swprintf(targets[ntargets].dir, MAX_PATH, L"%ls\\", d); targets[ntargets++].b = pick_build(p, d); }
+    }
+    return ntargets > 0;
 }
+static void use_target(unsigned i) { wcscpy(dir, targets[i].dir); cur = targets[i].b; }
 static void find_game(const WCHAR *arg) {
-    if (arg) { if (!try_dir(arg)) die(TWE_EXE_NAME " not found in the given folder or its " TWE_EXE_SUBDIR); return; }
+    if (arg) { if (!try_dir(arg)) die(TWE_EXE_NAME " not found in the given folder or its RetailExe\\<version> folders"); return; }
     const WCHAR *keys[] = { L"SOFTWARE\\WOW6432Node\\Electronic Arts\\Electronic Arts\\" TWE_REG_KEY_W,
                             L"SOFTWARE\\Electronic Arts\\Electronic Arts\\" TWE_REG_KEY_W };
     for (unsigned i = 0; i < 2; i++) {
@@ -208,15 +257,16 @@ static int is_x86_exe(const WCHAR *p) {
 #  define OTHER_EDITION_SHA  "42a95042f8be153cfe9594c21fc0fa7c9e44ff3221f59df0f3b49565e7f7e23a"   /* KW 1.2 */
 #  define OTHER_EDITION_HINT "the Kane's Wrath executable: install KWEngine for Kane's Wrath"
 #endif
-#define OTHER_BUILD_NOTE "a build without the " TWE_GAME_TITLE " code layout (for example the 2025 update): " \
+#define OTHER_BUILD_NOTE "a build without the %s code layout: " \
     TWE_PRODUCT " installs, its engine features stay off on it (" TWE_PRODUCT ".log says so), and the Direct3D 9 chain and crash reports work"
 
 static int status(void) {
     WCHAR exe[MAX_PATH]; char canon[65], file[65]; path_of(exe, TWE_EXE_NAME_W);
-    int kind = twe_identify_file(exe, canon, file, NULL), usable = is_x86_exe(exe);
-    printf("Game folder: %ls\n" TWE_EXE_NAME ": sha256 %s\n  canonical (LAA cleared) %s -> %s\n", dir, file, canon,
-           !usable ? "NOT a 32-bit Windows executable" :
-           kind == TWE_EXE_GAME ? TWE_GAME_TITLE " code layout (all engine features available)" : OTHER_BUILD_NOTE);
+    int layout = has_layout(exe, canon, file), usable = is_x86_exe(exe);
+    printf("Game folder (%s): %ls\n" TWE_EXE_NAME ": sha256 %s\n  canonical (LAA cleared) %s -> ", cur->title, dir, file, canon);
+    if (!usable) printf("NOT a 32-bit Windows executable\n");
+    else if (layout) printf("%s code layout (all engine features available)\n", cur->title);
+    else { printf(OTHER_BUILD_NOTE, cur->title); printf("\n"); }
     WCHAR d[MAX_PATH]; path_of(d, L"d3d9.dll");
     int installed = read_manifest();
     printf(TWE_PRODUCT ": %s\n", installed ? "installed" : "not installed");
@@ -234,16 +284,16 @@ static void install(void) {
     if (game_running()) die(TWE_GAME_NAME " is running; close it first");
     WCHAR exe[MAX_PATH]; char canon[65], file[65]; path_of(exe, TWE_EXE_NAME_W);
     if (!is_x86_exe(exe)) die("this " TWE_EXE_NAME " is not a 32-bit Windows executable");
-    int layout = twe_identify_file(exe, canon, file, NULL) == TWE_EXE_GAME;
+    int layout = has_layout(exe, canon, file);
     if (!strcmp(canon, OTHER_EDITION_SHA)) die("this " TWE_EXE_NAME " is " OTHER_EDITION_HINT);
-    if (!layout) printf("Note: this " TWE_EXE_NAME " is " OTHER_BUILD_NOTE ".\n");
+    if (!layout) { printf("Note: this " TWE_EXE_NAME " is "); printf(OTHER_BUILD_NOTE, cur->title); printf(".\n"); }
     if (read_manifest()) {
         printf(TWE_PRODUCT " is already installed; it will be removed and installed again.\n");
         for (unsigned i = 0; i < nrecs; i++) if (!strcmp(recs[i].kind, "laa")) want_laa = 1;   /* keep that choice */
         if (!dry) {
             uninstall_impl(0);
             if (!is_x86_exe(exe)) die(TWE_EXE_NAME " is not a 32-bit Windows executable after removing the previous install");
-            layout = twe_identify_file(exe, canon, file, NULL) == TWE_EXE_GAME;
+            layout = has_layout(exe, canon, file);
         }
     }
     nrecs = 0;
@@ -254,18 +304,19 @@ static void install(void) {
     printf("Plan:\n");
     if (foreign_d3d9) printf("  keep your existing d3d9.dll as d3d9_chained.dll and load it through " TWE_PRODUCT "\n");
     for (unsigned i = 0; i < npayload; i++) {
-        WCHAR n[MAX_PATH], p[MAX_PATH]; wide(payload[i].name, n); path_of(p, n);
+        const char *tn = target_name(payload[i].name); if (!tn) continue;
+        WCHAR n[MAX_PATH], p[MAX_PATH]; wide(tn, n); path_of(p, n);
         int is_d3d9 = !_wcsicmp(n, L"d3d9.dll");
         if (exists(p) && !(is_d3d9 && foreign_d3d9)) {
             WCHAR b[MAX_PATH]; swprintf(b, MAX_PATH, L"%ls\\%ls", bdir, n);
             if (exists(b)) die("a backup with the same name already exists in " TWE_PRODUCT "_backup; resolve that manually first");
-            printf("  back up existing %s to %ls\\\n", payload[i].name, BACKUP_DIR);
+            printf("  back up existing %s to %ls\\\n", tn, BACKUP_DIR);
         }
-        printf("  add %s\n", payload[i].name);
+        printf("  add %s\n", tn);
     }
     int laa_now = exe_laa(exe), do_laa = 0;
     /* The 4 GB flag was tested on the build's own engine only: another build's file is left as it is. */
-    if (!layout && laa_now == 0 && want_laa) printf("  the 4 GB flag is left off: it has only been tested on the " TWE_GAME_TITLE " engine\n");
+    if (!layout && laa_now == 0 && want_laa) printf("  the 4 GB flag is left off: it has only been tested on the %s engine\n", cur->title);
     if (layout && laa_now == 0) {
         if (want_laa) do_laa = 1;
         else if (!yes && !dry) {
@@ -288,14 +339,15 @@ static void install(void) {
         write_manifest(canon);
     }
     for (unsigned i = 0; i < npayload; i++) {
-        WCHAR n[MAX_PATH], p[MAX_PATH]; wide(payload[i].name, n); path_of(p, n);
+        const char *tn = target_name(payload[i].name); if (!tn) continue;
+        WCHAR n[MAX_PATH], p[MAX_PATH]; wide(tn, n); path_of(p, n);
         if (exists(p)) {
             char sha[65]; if (!file_sha(p, sha)) die("cannot read an existing file");
             CreateDirectoryW(bdir, NULL);
             WCHAR b[MAX_PATH]; swprintf(b, MAX_PATH, L"%ls\\%ls", bdir, n);
             if (exists(b)) die("a backup with the same name already exists in " TWE_PRODUCT "_backup; resolve that manually first");
             move_verified(p, b, sha);
-            char bn[MAX_PATH]; snprintf(bn, sizeof bn, TWE_PRODUCT "_backup\\%s", payload[i].name); rec("backup", payload[i].name, bn, sha);
+            char bn[MAX_PATH]; snprintf(bn, sizeof bn, TWE_PRODUCT "_backup\\%s", tn); rec("backup", tn, bn, sha);
             write_manifest(canon);
         }
         write_file(p, self_bytes + payload[i].off, payload[i].size, payload[i].sha);
@@ -304,7 +356,7 @@ static void install(void) {
             WritePrivateProfileStringW(NULL, NULL, NULL, p);
         }
         char sha[65]; if (!file_sha(p, sha)) die("cannot verify an installed file");
-        rec("installed", payload[i].name, NULL, sha);
+        rec("installed", tn, NULL, sha);
         write_manifest(canon);
     }
     if (do_laa) {
@@ -385,13 +437,19 @@ int wmain(int argc, WCHAR **argv) {
     load_payload();
     find_game(path);
     if (!cmd) {
-        status();
+        for (unsigned i = 0; i < ntargets; i++) { use_target(i); if (i) printf("\n"); status(); }
         printf("\n[I]nstall, [U]ninstall or [Q]uit? "); fflush(stdout);
         char c = answer();
         cmd = (c == 'i' || c == 'I') ? L"install" : (c == 'u' || c == 'U') ? L"uninstall" : L"quit";
     }
-    if (!wcscmp(cmd, L"status")) return status() ? 0 : 1;
-    if (!wcscmp(cmd, L"install")) { install(); return 0; }
-    if (!wcscmp(cmd, L"uninstall")) { if (game_running()) die(TWE_GAME_NAME " is running; close it first"); uninstall_impl(1); return 0; }
-    return 0;
+    int rc = 0;
+    if (!wcscmp(cmd, L"uninstall") && game_running()) die(TWE_GAME_NAME " is running; close it first");
+    for (unsigned i = 0; i < ntargets; i++) {
+        use_target(i);
+        if (ntargets > 1) printf("%s== %s: %ls\n", i ? "\n" : "", cur->title, dir);
+        if (!wcscmp(cmd, L"status")) { if (!status()) rc = 1; }
+        else if (!wcscmp(cmd, L"install")) install();
+        else if (!wcscmp(cmd, L"uninstall")) uninstall_impl(1);
+    }
+    return rc;
 }

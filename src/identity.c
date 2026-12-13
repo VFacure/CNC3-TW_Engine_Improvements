@@ -7,8 +7,12 @@
    logs and crash reports and as a fast path). */
 #include "twe.h"
 #include <string.h>
-#ifdef TWE_GAME_KW
+#if defined(TWE_GAME_KW) && defined(TWE_BUILD_2025)
+#  include "layout_kw13.h"
+#elif defined(TWE_GAME_KW)
 #  include "layout_kw12.h"
+#elif defined(TWE_BUILD_2025)
+#  include "layout_tw110.h"
 #else
 #  include "layout_tw19.h"
 #endif
@@ -20,7 +24,7 @@ TweAddrs twe_addr;
 
 typedef struct { const char *sha; int kind; TweAddrs addr; } Known;
 static const Known known[] = {
-    /* The build's game (game.h): TW 1.9 or KW 1.2, DRM-free 2012 builds. Addresses: sites_*.h */
+    /* The build's game (game.h): TW 1.9 or KW 1.2 (DRM-free 2012 builds), or with TWE_BUILD_2025 TW 1.10 or KW 1.3. Addresses: sites_*.h */
     { TWE_S_EXE_SHA, TWE_EXE_GAME, { TWE_S_GAME_LOGIC, TWE_S_LOGIC_FRAME_OFF } },
 };
 static const TweAddrs game_addrs = { TWE_S_GAME_LOGIC, TWE_S_LOGIC_FRAME_OFF };

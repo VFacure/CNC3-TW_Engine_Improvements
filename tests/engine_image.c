@@ -28,7 +28,10 @@ const char *ei_default_path(void) {
     const char *e = getenv("TWENG_EXE"); if (e && *e) return e;
     GetModuleFileNameA(NULL, p, MAX_PATH); char *s = strrchr(p, '\\'); if (s) *s = 0;
     s = strrchr(p, '\\'); if (s) *s = 0;          /* build\ -> project */
-    strncat(p, "\\sandbox\\exe\\" TWE_EXE_NAME, MAX_PATH - strlen(p) - 1);
+#ifdef TWE_BUILD_2025
+    s = strrchr(p, '\\'); if (s) *s = 0;          /* the 2025 build runs from build\2025\ */
+#endif
+    strncat(p, "\\sandbox\\" TWE_SANDBOX_EXE "\\" TWE_EXE_NAME, MAX_PATH - strlen(p) - 1);
     return p;
 }
 
