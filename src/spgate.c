@@ -45,7 +45,7 @@ int twe_sp_only_active(void) {
     uint32_t rm = rec ? *(volatile uint32_t *)(rec + TWE_S_SP_REC_MODE_OFF) : 0xFFFFFFFFu;
     int r = twe_sp_decide(gl != NULL, mode, rec != NULL, rm);
     LONG st = r | (LONG)(mode & 0xFF) << 1 | (LONG)(rm & 0xFF) << 9 | (gl ? 0 : 1 << 17) | (rec ? 0 : 1 << 18);
-    if (InterlockedExchange(&last, st) != st)
+    if (last != st && InterlockedExchange(&last, st) != st)     /* plain read first: no locked instruction per call */
         twe_log("spgate: non-exact features %s (game mode %d, recorder mode %d)", r ? "ON: single-player game" : "OFF", (int)mode, (int)rm);
     return r;
 }
