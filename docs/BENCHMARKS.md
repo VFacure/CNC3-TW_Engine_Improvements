@@ -29,3 +29,38 @@ The player's baseline: about 10 fps with 8 Brutal AIs (not yet measured with the
 | PartitionPrefetch | one list of 60 000 objects, ns per node | 86.5-122.0 | 63.4-72.0 |
 | FastBitFlags | condition-table test 0x5DF9E1, warm cache, ns per call | 7.1 | 4.3 |
 Expected in game: 8-12 % less main-thread work in the 8-AI case (unmeasured).
+
+## Late-game test: engine and D3D12 on and off (2026-12-13)
+I wanted a plain answer to "does it do anything?", so I measured all four combinations on the same battle, three times each.
+
+**The battle.** Bordertown Beatdown, me and 7 Brutal AIs all on one team, 40000 starting credits, normal speed, no crates. With everyone allied the match never ends, so I let it run for 40 minutes of game time with both mods off, saved it from the pause menu, and loaded that save for every run. By then there are several hundred units on the map and the game runs at about 11 fps. The mod DLL was the same in all 12 runs (only the two switches changed), at 2560x1080 full screen, i7-7700, RX 580.
+
+**Each run.** Set `Enabled` in `TWEngine.ini` and `TWD3D12.ini`, start the game, load the save, wait 15 seconds after the battle resumes, then record 360 seconds with the profiler. Every report lists the improvements and renderer that were really active, and I checked that against the setup before using it. No run crashed and none was thrown out. The raw reports are in `profiles/2026-12-12_ab/` and `tools/ab_summary.py` builds the tables below from them.
+
+| Setup | Run | fps mean | frame ms p50 | p99 | work ms/frame | logic tick ms | logic fps | peak MB |
+|---|---|---|---|---|---|---|---|---|
+| off | 1 | 10.8 | 83.2 | 298.9 | 93.0 | 147.4 | 5.38 | 1106 |
+| off | 2 | 10.7 | 85.9 | 227.4 | 93.2 | 148.4 | 5.36 | 1103 |
+| off | 3 | 11.0 | 80.7 | 268.1 | 91.1 | 144.4 | 5.49 | 1108 |
+| engine | 1 | 10.8 | 83.5 | 289.1 | 92.8 | 147.4 | 5.37 | 1105 |
+| engine | 2 | 11.0 | 84.1 | 219.3 | 90.9 | 143.4 | 5.50 | 1112 |
+| engine | 3 | 11.0 | 83.8 | 236.2 | 90.7 | 143.7 | 5.51 | 1111 |
+| d3d12 | 1 | 10.4 | 88.1 | 263.3 | 95.9 | 150.7 | 5.21 | 1195 |
+| d3d12 | 2 | 10.6 | 85.4 | 248.9 | 94.5 | 148.9 | 5.29 | 1188 |
+| d3d12 | 3 | 10.9 | 84.9 | 204.8 | 92.0 | 143.7 | 5.44 | 1189 |
+| both | 1 | 10.6 | 87.3 | 241.1 | 94.0 | 147.2 | 5.32 | 1196 |
+| both | 2 | 10.7 | 82.8 | 257.5 | 93.2 | 145.9 | 5.37 | 1196 |
+| both | 3 | 10.6 | 84.8 | 286.3 | 94.0 | 148.2 | 5.32 | 1194 |
+
+Means of the three runs, with the lowest and highest run in brackets:
+
+| Setup | fps | frame ms p50 | p99 | work ms/frame | logic tick ms | logic fps | peak MB |
+|---|---|---|---|---|---|---|---|
+| off | 10.8 (10.7-11.0) | 83.3 (80.7-85.9) | 264.8 (227.4-298.9) | 92.4 (91.1-93.2) | 146.7 (144.4-148.4) | 5.41 | 1105 |
+| engine | 10.9 (10.8-11.0) | 83.8 (83.5-84.1) | 248.2 (219.3-289.1) | 91.5 (90.7-92.8) | 144.8 (143.4-147.4) | 5.46 | 1109 |
+| d3d12 | 10.6 (10.4-10.9) | 86.1 (84.9-88.1) | 239.0 (204.8-263.3) | 94.1 (92.0-95.9) | 147.8 (143.7-150.7) | 5.31 | 1191 |
+| both | 10.7 (10.6-10.7) | 84.9 (82.8-87.3) | 261.6 (241.1-286.3) | 93.7 (93.2-94.0) | 147.1 (145.9-148.2) | 5.32 | 1195 |
+
+**What it shows.** In this battle none of the four setups is measurably faster than another. The differences are about 1 to 2 percent, which is the same size as the spread between runs of one setup. Every second of every run is under 29 fps. The game is limited by the unit simulation here (one logic update takes about 145 ms), and the improvements in the engine DLL don't touch enough of that to show. D3D12 costs about 85 MB more memory and no speed in this scenario.
+
+This test says nothing about lighter games. The earlier 1v1 and 8-player runs above are where the mods made a difference, and this one is the opposite case: the heaviest situation I could build, where nothing helps. I only have one machine, one map and one saved battle, so treat the numbers as mine and nobody else's.
