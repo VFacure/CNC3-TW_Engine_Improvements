@@ -24,7 +24,7 @@ static const uint8_t mp_fn[14]   = { 0x8b,0x81,0x1c,0x01,0x00,0x00,0x83,0xf8,0x0
 static const uint8_t play_set[12] = { 0xa1,0x80,0x11,0xc1,0x00,0xc7,0x40,0x18,0x01,0x00,0x00,0x00 };          /* 0x6363D2 */
 static const uint8_t play_test[13] = { 0xa1,0x80,0x11,0xc1,0x00,0x85,0xc0,0x74,0x25,0x83,0x78,0x18,0x01 };   /* 0x62EAD8 */
 static volatile LONG gate = -1;        /* -1 not checked, 0 refused, 1 ok */
-static volatile LONG last = -1;
+static volatile LONG last = -1;         /* last logged state: answer | mode << 1 | recorder mode << 9 */
 
 static int gate_ok(void) {
     LONG g = gate;
@@ -44,7 +44,8 @@ int twe_sp_only_active(void) {
     uint32_t mode = gl ? *(volatile uint32_t *)(gl + TWE_S_RS_GAME_MODE_OFF) : 0xFFFFFFFFu;
     uint32_t rm = rec ? *(volatile uint32_t *)(rec + TWE_S_SP_REC_MODE_OFF) : 0xFFFFFFFFu;
     int r = twe_sp_decide(gl != NULL, mode, rec != NULL, rm);
-    if (InterlockedExchange(&last, r) != r)
+    LONG st = r | (LONG)(mode & 0xFF) << 1 | (LONG)(rm & 0xFF) << 9 | (gl ? 0 : 1 << 17) | (rec ? 0 : 1 << 18);
+    if (InterlockedExchange(&last, st) != st)
         twe_log("spgate: non-exact features %s (game mode %d, recorder mode %d)", r ? "ON: single-player game" : "OFF", (int)mode, (int)rm);
     return r;
 }

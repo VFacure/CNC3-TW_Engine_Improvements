@@ -17,8 +17,8 @@ replay playback. Bit-exact features don't need the gate.
 The gate is checked once: the build's code layout plus the exact bytes of `0x456A65`, `0x6363D2` and `0x62EAD8`.
 On any other build, and in Kane's Wrath (no sites), it always answers 0.
 
-Cost: four loads and two compares, callable from any thread at any rate. Each change of the answer is written
-to `TWEngine.log` (`spgate: non-exact features ON|OFF (game mode m, recorder mode r)`). The gate is evaluated
+Cost: four loads and two compares, callable from any thread at any rate. Each change of the answer, or of the
+state it reads, is written to `TWEngine.log` (`spgate: non-exact features ON|OFF (game mode m, recorder mode r)`). The gate is evaluated
 once per presented frame, so the log shows the state even when no feature asks.
 
 ## Verification
@@ -26,6 +26,13 @@ once per presented frame, so the log shows the state even when no feature asks.
   GameLogic/Recorder objects (skirmish, campaign, LAN, online, playback, no game; one log line per change).
 - In game: see the table below (filled in from `TWEngine.log` of real launches).
 
-| Launch | Game mode | Recorder mode | Gate |
+| Launch (2026-12-13, TW 1.9) | Game mode | Recorder mode | Gate |
 |---|---|---|---|
-| (pending) | | | |
+| Main menu (shell), every launch | 9 | 2 | OFF |
+| Replay playback, `-replayGame ab_heavy.CNC3Replay`: menu, then playback starts | 9, then 3 | 2, then 1 | OFF |
+| Skirmish, saved game loaded (the 40-minute 8-player battle) | 2 | 2 | ON |
+| Back to the menu after that skirmish | 9 | 2 | OFF |
+
+Not seen live: a LAN or online game. Starting one needs a network session, so here the gate relies on the engine's
+own `isInMultiplayerGame` values (1, 5); any value other than 0 and 2 is OFF anyway, which also covers the shell
+(9) and replay playback (3). A freshly started skirmish records its replay (recorder mode 0), which counts as ON.
