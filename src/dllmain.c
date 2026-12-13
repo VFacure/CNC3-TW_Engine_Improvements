@@ -72,6 +72,13 @@ static BOOL CALLBACK do_init(PINIT_ONCE o, PVOID p, PVOID *c) {
         size_t k = strlen(twe_improvements);
         if (k < sizeof twe_improvements) snprintf(twe_improvements + k, sizeof twe_improvements - k, " RelationCache=%s", state[rc2 + 1]);
     }
+    {   /* Single player only (src/spgate.h): how many times longer the computer players wait between special-power
+           evaluations; 0 or 1 = off. */
+        int aitk = all ? twe_ini_int(L"Engine", L"AISpecialPowerThrottle", 4) : 0;
+        int ait = aitk > 1 ? twe_aithrottle_install(aitk) : -1;
+        size_t k = strlen(twe_improvements);
+        if (k < sizeof twe_improvements) snprintf(twe_improvements + k, sizeof twe_improvements - k, " AISpecialPowerThrottle=%s", state[ait + 1]);
+    }
     twe_log("improvements: %s", twe_improvements);
     /* A diagnostic, not an improvement: independent of the master switch (a baseline run still reports crashes). */
     if (twe_ini_int(L"CrashReport", L"Enabled", 0)) twe_crash_install();

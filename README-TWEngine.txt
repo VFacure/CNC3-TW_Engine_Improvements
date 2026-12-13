@@ -51,6 +51,13 @@ THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
                         This gives it more room. Same pairs, same collisions, same order (proven by tests
                         on the game's own code). In my late-game test save each game tick took 14 % less
                         time. Risk: low.
+  AISpecialPowerThrottle=4
+                        SINGLE PLAYER ONLY. In big late games the computer players spend about a
+                        quarter of the game's time deciding whether to use their units' special
+                        powers, and every check searches the map around the unit. With 4 they check
+                        a quarter as often, so they may use a power a few seconds later than without
+                        it. This changes how the AI plays, so it switches itself off in online and
+                        LAN games and when watching a replay. 0 or 1 = off.
   D3DThread=0           EXPERIMENTAL, OFF by default. The game waits for the Direct3D runtime and the
                         graphics driver on its one busy thread (about 6 % of it in an 8-AI game, more in
                         big battles). With 1, the drawing commands go to a second thread that talks to

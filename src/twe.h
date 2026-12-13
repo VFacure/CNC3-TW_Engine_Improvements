@@ -86,6 +86,8 @@ int twe_pairhash_install(void);     /* pairhash.c (Tiberium Wars) */
 void twe_pairhash_stats(unsigned long long *tables, unsigned long long *migrated, unsigned long long *fallback);
 int twe_condevents_install(void);  /* condevents.c */
 int twe_updprefetch_install(void); /* updprefetch.c */
+int twe_aithrottle_install(int factor); /* aithrottle.c (single player only; changes the simulation) */
+void twe_ait_stats(unsigned long long *scaled, unsigned long long *passed);
 int twe_issueguard_install(void);  /* issueguard.c (KW only; a crash guard, not a speed-up) */
 void twe_issueguard_stats(unsigned long *dead, unsigned long *overrun);
 int twe_researchclock_install(void);  /* researchclock.c (KW only; a command-bar reader fix) */

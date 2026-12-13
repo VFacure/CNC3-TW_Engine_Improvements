@@ -99,6 +99,12 @@
 #define TWE_S_RC2_FN 0x5762E9u
 #define TWE_S_RC2_PLAYER_FN 0x57221Au
 #define TWE_S_RC2_OWNER_FN 0x56A305u
+/* AISpecialPowerThrottle: AISpecialPowerUpdate::update, its evaluation path's sleep tail and the shared epilogue */
+#define TWE_S_AIT_FN 0x6B7A4Fu
+#define TWE_S_AIT_FN_LEN 0x15Fu
+#define TWE_S_AIT_FN_SHA "ef00e8c460f87d9b33e65d03924899cead6919b8a343c1b156976b2648ef3461"
+#define TWE_S_AIT_SITE 0x6B7B73u
+#define TWE_S_AIT_RET 0x6B7BA9u
 /* Lua 4.0.1 C API and the script-engine init (scriptapi.c): address and first 16 bytes */
 #define TWE_S_LUA_SITES \
     { "gettop", 0x8A8471, { 0x55,0x8b,0xec,0x8b,0x45,0x08,0x8b,0x4d,0x08,0x8b,0x00,0x2b,0x41,0x10,0xc1,0xf8 } }, \
