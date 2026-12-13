@@ -10,11 +10,11 @@
 #include "engine_image.h"
 #include "twe.h"
 
-#ifdef TWE_GAME_KW
+#ifndef TWE_S_ABS_VTBL
 #include <stdio.h>
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
-int main(void) { printf("SKIP AIBuffScanShare exists only in the Tiberium Wars build\n"); return 0; }
+int main(void) { printf("SKIP AIBuffScanShare: no sites for " TWE_GAME_SHORT "\n"); return 0; }
 #else
 
 void twe_log(const char *fmt, ...) { (void)fmt; }
@@ -33,8 +33,9 @@ static void *last_self, *last_unit;
 static int fake_gate(void) { return gate_value; }
 static uint8_t __fastcall fake_eval(void *self, void *edx, void *unit) { (void)edx; calls++; last_self = self; last_unit = unit; return (uint8_t)answer; }
 
-/* Fake objects shaped for 0x6A00A6: unit+0x33C -> team; team+4 -> owner record; record+8 -> player. */
-typedef struct { uint8_t pad[0x33C]; void *team; } Unit;
+/* Fake objects shaped for the player getter (TW 0x6A00A6): unit+team offset (0x33C TW, 0x348 KW) -> team; team+4 -> owner
+   record; record+8 -> player. */
+typedef struct { uint8_t pad[TWE_S_ABS_UNIT_TEAM_OFF]; void *team; } Unit;
 typedef struct { uint32_t a, b; void *player; } Rec;
 typedef struct { uint32_t a; Rec *rec; } Team;
 static Unit units[4]; static Team teams[2]; static Rec recs[2]; static int players[2];

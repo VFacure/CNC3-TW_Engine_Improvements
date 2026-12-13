@@ -1,4 +1,4 @@
-# One benchmark run on a saved skirmish (TW 1.9).
+# One benchmark run on a saved skirmish: -Game TW|KW, -Build 1.9|1.10 (TW, default 1.9) or 1.2|1.3 (KW, default 1.2).
 #
 #   pwsh -File tools\bench\run_load.ps1 -Out profiles\x\feature_1.txt -Engine 1 -D3D12 0 -Set 'Engine.MyFeature=1'
 #
@@ -20,16 +20,30 @@ param(
     [string]$GameDir = 'D:\SteamLibrary\steamapps\common\Command and Conquer 3 Tiberium Wars',
     [string]$LockFile = '',          # e.g. ...\TW_GAME_LOCK.txt; empty = no lock
     [string]$LockOwner = $env:USERNAME,
-    [int]$LockStaleMinutes = 25
+    [int]$LockStaleMinutes = 25,
+    [ValidateSet('TW', 'KW')][string]$Game = 'TW',
+    [ValidateSet('', '1.9', '1.10', '1.2', '1.3')][string]$Build = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Build) { $Build = if ($Game -eq 'KW') { '1.2' } else { '1.9' } }
+$kwDir = "D:\SteamLibrary\steamapps\common\Command and Conquer 3 - Kane's Wrath"
+$builds = @{   # TheGameLogic per build (the frame counter is at +0x38 in all four)
+    'TW 1.9'  = @{ Dir = $GameDir; Exe = 'cnc3game.dat'; Sku = 'CNC3_english_1.9.SkuDef'; Logic = 0xC0CA7C }
+    'TW 1.10' = @{ Dir = $GameDir; Exe = 'cnc3game.dat'; Sku = 'CNC3_english_1.10.SkuDef'; Logic = 0xBEE574 }
+    'KW 1.2'  = @{ Dir = $kwDir; Exe = 'cnc3ep1.dat'; Sku = 'CNC3EP1_english_1.2.SkuDef'; Logic = 0xC09AF0 }
+    'KW 1.3'  = @{ Dir = $kwDir; Exe = 'cnc3ep1.dat'; Sku = 'CNC3EP1_english_1.3.SkuDef'; Logic = 0xBF7F98 }
+}
+$K = $builds["$Game $Build"]; if (-not $K) { throw "no build $Game $Build" }
+$K.Sub = "RetailExe\$Build"; $K.P = $Game
+if ($Game -eq 'KW' -and -not $PSBoundParameters.ContainsKey('GameDir')) { $GameDir = $K.Dir }
+$LogicGlobal = $K.Logic
 . "$PSScriptRoot\ui.ps1"; . "$PSScriptRoot\logicframe.ps1"
 Add-Type -Namespace W -Name K -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, System.UIntPtr e);' -ErrorAction SilentlyContinue
-$E = Join-Path $GameDir 'RetailExe\1.9'
+$E = Join-Path $GameDir $K.Sub
 $Out = [IO.Path]::GetFullPath($Out); New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 $tag = "[$(Split-Path $Out -Leaf)]"
 
-function Get-GameRunning { [bool](Get-CimInstance Win32_Process -Filter "Name='cnc3game.dat'") }
+function Get-GameRunning { [bool](Get-CimInstance Win32_Process -Filter "Name='cnc3game.dat' OR Name='cnc3ep1.dat'") }   # either game: one at a time
 function Enter-Lock {
     if (-not $LockFile) { return }
     while ($true) {
@@ -53,7 +67,7 @@ function Remove-IniKey([string]$File, [string]$Key) { $l = Get-Content $File | ?
 function Send-Esc { [W.K]::keybd_event(0x1B, 0x01, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W.K]::keybd_event(0x1B, 0x01, 2, [UIntPtr]::Zero) }
 
 Enter-Lock
-$iniE = Join-Path $E 'TWEngine.ini'; $iniD = Join-Path $E 'TWD3D12.ini'
+$iniE = Join-Path $E "$($K.P)Engine.ini"; $iniD = Join-Path $E "$($K.P)D3D12.ini"
 $bakE = [IO.File]::ReadAllBytes($iniE); $bakD = [IO.File]::ReadAllBytes($iniD)
 $p = $null
 try {
@@ -61,12 +75,12 @@ try {
     Set-Ini $iniE 'Engine' 'Enabled' $Engine; Set-Ini $iniD 'D3D12' 'Enabled' $D3D12
     Set-Ini $iniE 'Profiler' 'Enabled' 1; Set-Ini $iniE 'Profiler' 'CaptureSeconds' $CaptureSeconds; Remove-IniKey $iniE 'StartOnLoad'
     foreach ($kv in $Set) { if ($kv -notmatch '^(\w+)\.(\w+)=(.*)$') { throw "bad -Set '$kv' (want Section.Key=Value)" }; $f = if ($Matches[1] -eq 'D3D12') { $iniD } else { $iniE }; Set-Ini $f $Matches[1] $Matches[2] $Matches[3] }
-    $before = @(Get-ChildItem (Join-Path $E 'TWEngine_profile_*.txt') -ErrorAction SilentlyContinue | % FullName)
+    $before = @(Get-ChildItem (Join-Path $E "$($K.P)Engine_profile_*.txt") -ErrorAction SilentlyContinue | % FullName)
     $loaded = $false
     for ($try = 1; $try -le 4 -and -not $loaded; $try++) {
         if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 15 }
-        $psi = New-Object Diagnostics.ProcessStartInfo; $psi.FileName = Join-Path $E 'cnc3game.dat'; $psi.WorkingDirectory = $E; $psi.UseShellExecute = $false
-        $psi.Arguments = "-config `"$GameDir\CNC3_english_1.9.SkuDef`""
+        $psi = New-Object Diagnostics.ProcessStartInfo; $psi.FileName = Join-Path $E $K.Exe; $psi.WorkingDirectory = $E; $psi.UseShellExecute = $false
+        $psi.Arguments = "-config `"$GameDir\$($K.Sku)`""
         $p = [Diagnostics.Process]::Start($psi); "$tag launched pid $($p.Id) (try $try) $(Get-Date -f HH:mm:ss)"; Start-Sleep 30
         $c = Get-ClientRect
         if ($c -and $c.W -eq 407) { "$tag startup error dialog (mapmetadata.manifest); relaunching"; [UI]::Click($c.X + 360, $c.Y + 360, 90); Start-Sleep 3; continue }
@@ -83,7 +97,7 @@ try {
     $fs0 = Get-LogicFrame $p.Id; Press-Key 0x91; "$tag capture started at logic frame $fs0 $(Get-Date -f HH:mm:ss)"
     Start-Sleep -Seconds ($CaptureSeconds + 15)
     $fe = Get-LogicFrame $p.Id
-    $new = Get-ChildItem (Join-Path $E 'TWEngine_profile_*.txt') | ? { $before -notcontains $_.FullName } | Sort-Object LastWriteTime | Select-Object -Last 1
+    $new = Get-ChildItem (Join-Path $E "$($K.P)Engine_profile_*.txt") | ? { $before -notcontains $_.FullName } | Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $new) { throw 'no report written' }
     Copy-Item $new.FullName $Out -Force
     "$tag report $($new.Name) -> $Out; logic frames in window $($fe - $fs0)"

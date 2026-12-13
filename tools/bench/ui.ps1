@@ -23,7 +23,7 @@ public static class UI {
 }
 '@
 [void][UI]::SetProcessDPIAware()
-function Get-GameProcess { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'cnc3game*' } | Select-Object -First 1 }
+function Get-GameProcess { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'cnc3game*' -or $_.ProcessName -like 'cnc3ep1*' } | Select-Object -First 1 }
 function Get-GameWindow { $p = Get-GameProcess; if ($p) { $p.Refresh(); $p.MainWindowHandle } else { [IntPtr]::Zero } }
 function Get-ClientRect {
     $h = Get-GameWindow; if ($h -eq [IntPtr]::Zero) { return $null }

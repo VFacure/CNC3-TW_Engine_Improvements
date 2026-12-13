@@ -7,11 +7,11 @@
 #include "twe.h"
 #include "spgate.h"
 
-#ifdef TWE_GAME_KW
+#ifndef TWE_S_SP_RECORDER
 #include <stdio.h>
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
-int main(void) { printf("SKIP The single-player gate exists only in the Tiberium Wars build\n"); return 0; }
+int main(void) { printf("SKIP The single-player gate: no sites for " TWE_GAME_SHORT "\n"); return 0; }
 #else
 
 static int nlog; static char lastlog[256];

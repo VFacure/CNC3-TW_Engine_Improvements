@@ -13,11 +13,11 @@
 #include "engine_image.h"
 #include "twe.h"
 
-#ifdef TWE_GAME_KW
+#ifndef TWE_S_PH_INIT_FN
 #include <stdio.h>
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
-int main(void) { printf("SKIP BroadphasePairHash exists only in the Tiberium Wars build\n"); return 0; }
+int main(void) { printf("SKIP BroadphasePairHash: no sites for " TWE_GAME_SHORT "\n"); return 0; }
 #else
 
 void twe_log(const char *fmt, ...) { (void)fmt; }
@@ -28,14 +28,15 @@ void twe_pairhash_stats(unsigned long long *tables, unsigned long long *migrated
 static int failures;
 #define CHECK(c, ...) do { if (c) printf("PASS "); else { printf("FAIL "); failures++; } printf(__VA_ARGS__); printf("\n"); } while (0)
 
-#define MGR_CTOR   0x99075Cu
-#define DATA_CTOR  0x98ACD1u
-#define MARK_DIRTY 0x98AED0u
-#define MGR_UPDATE 0x9907EAu
-#define TAB_CLEAR  0x98F747u
-#define TAB_DESTROY 0x98FA0Cu
-#define ALLOC_PTR  0xBDAB94u   /* engine operator new -> (*[ALLOC_PTR])(size, 1) */
-#define FREE_PTR   0xBDAB84u
+#define MGR_CTOR   TWE_S_PH_T_MGR_CTOR
+#define DATA_CTOR  TWE_S_PH_T_DATA_CTOR
+#define MARK_DIRTY TWE_S_PH_T_MARK_DIRTY
+#define MGR_UPDATE TWE_S_PH_T_MGR_UPDATE
+#define TAB_CLEAR  TWE_S_PH_CLEAR_FN
+#define TAB_DESTROY TWE_S_PH_DESTROY_FN
+#define ALLOC_PTR  TWE_S_PH_T_ALLOC_PTR   /* engine operator new -> (*[ALLOC_PTR])(size, 1) */
+#define FREE_PTR   TWE_S_PH_T_FREE_PTR
+static const uintptr_t update_sites[] = TWE_S_PH_UPDATE_SITES;
 
 static unsigned long frees;
 static void *__cdecl e_alloc(size_t n, int flag) { (void)flag; return calloc(1, n ? n : 1); }
@@ -150,7 +151,7 @@ int main(void) {
     twe_exe_kind = TWE_EXE_GAME;
     CHECK(twe_pairhash_install() == 1, "install on the " TWE_GAME_SHORT " image");
     CHECK(twe_pairhash_install() == 0, "second install refused (code already patched)");
-    CHECK(*(uint8_t *)0x99016Cu == 0xE8 && *(uint8_t *)TAB_CLEAR == 0xE9, "bucket sites call the stub; helpers jump to the replacements");
+    CHECK(*(uint8_t *)update_sites[2] == 0xE8 && *(uint8_t *)TAB_CLEAR == 0xE9, "bucket sites call the stub; helpers jump to the replacements");
 
     for (int i = 0; i < NSC; i++) {
         nev = 0; scenario(&scn[i], &po[i]);

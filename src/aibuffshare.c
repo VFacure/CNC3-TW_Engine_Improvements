@@ -11,7 +11,8 @@
    that time the same player's other units with that power get 0 without scanning. A 1 answer is never cached (the
    unit then casts, which changes the state). Effect on the game: a player may notice a new buff opportunity up to the
    window later. In multiplayer, replay playback and on any other thread the wrapper calls the evaluator unchanged.
-   Gated on the vtable slot holding 0x7D1AB4 and the SHA-256 of the whole evaluator (0x7D1AB4..0x7D1C1E). TW only. */
+   Gated on the vtable slot holding 0x7D1AB4 and the SHA-256 of the whole evaluator (0x7D1AB4..0x7D1C1E). The addresses
+   above are Tiberium Wars 1.9's; each build's own come from its sites_<game>.h (Kane's Wrath 1.2: 0x7FC780, vtable 0xAA67B0). */
 #include "twe.h"
 #include "spgate.h"
 #include <string.h>

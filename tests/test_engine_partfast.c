@@ -13,11 +13,11 @@
 #include "engine_image.h"
 #include "twe.h"
 
-#ifdef TWE_GAME_KW
+#ifndef TWE_S_PF_PUSHUP
 #include <stdio.h>
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
-int main(void) { printf("SKIP PartitionQueryFast exists only in the Tiberium Wars build\n"); return 0; }
+int main(void) { printf("SKIP PartitionQueryFast: no sites for " TWE_GAME_SHORT "\n"); return 0; }
 #else
 
 void twe_log(const char *fmt, ...) { (void)fmt; }
@@ -31,8 +31,8 @@ static int failures;
 typedef struct { int32_t key; uint32_t v[5]; } Item;
 typedef void (__cdecl *PushHeap)(Item *first, Item *last, int pred);
 typedef void (__cdecl *PopHeap)(Item *first, Item *last, Item *dest, Item val, int pred);
-#define PUSH_HEAP ((PushHeap)0x98E6BFu)
-#define POP_HEAP  ((PopHeap)0x98E6F3u)
+#define PUSH_HEAP ((PushHeap)TWE_S_PF_PUSHHEAP)
+#define POP_HEAP  ((PopHeap)TWE_S_PF_POPHEAP)
 
 static unsigned rng;
 static unsigned rnd(void) { rng = rng * 1103515245u + 12345u; return rng >> 8; }
@@ -128,8 +128,8 @@ int main(void) {
         *(uintptr_t *)(en + 4) = (uintptr_t)(pos + i * 256);
     }
     static float frame[16]; frame[3] = 3.25f;            /* [ebp+0xC] */
-    uintptr_t cl = jmp_target(0x98EF93u), as = jmp_target(0x98F3E3u);
-    CHECK(twe_pf_cl_resume == 0x98EF9Au && twe_pf_as_resume == 0x98F3E8u, "stubs resume after the displaced instructions");
+    uintptr_t cl = jmp_target(TWE_S_PF_CL_AT), as = jmp_target(TWE_S_PF_AS_AT);
+    CHECK(twe_pf_cl_resume == TWE_S_PF_CL_NEXT && twe_pf_as_resume == TWE_S_PF_AS_NEXT, "stubs resume after the displaced instructions");
     twe_pf_cl_resume = (uintptr_t)capture; twe_pf_as_resume = (uintptr_t)capture;
     unsigned bad_cl = 0, bad_as = 0, calls = 0;
     rng = 9;

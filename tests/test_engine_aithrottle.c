@@ -11,11 +11,11 @@
 #include "engine_image.h"
 #include "twe.h"
 
-#ifdef TWE_GAME_KW
+#ifndef TWE_S_AIT_FN
 #include <stdio.h>
 void twe_log(const char *fmt, ...) { (void)fmt; }
 DWORD twe_main_tid;
-int main(void) { printf("SKIP AISpecialPowerThrottle exists only in the Tiberium Wars build\n"); return 0; }
+int main(void) { printf("SKIP AISpecialPowerThrottle: no sites for " TWE_GAME_SHORT "\n"); return 0; }
 #else
 
 void twe_log(const char *fmt, ...) { (void)fmt; }

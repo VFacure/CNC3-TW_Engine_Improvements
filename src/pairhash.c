@@ -27,14 +27,15 @@
 #include "twe.h"
 #include <string.h>
 
-#ifndef TWE_GAME_KW
-#define PH_UPDATE_SITES { 0x98FCB0u, 0x98FE90u, 0x99016Cu, 0x990313u, 0x9904DCu }
-#define PH_INIT_FN      0x98F721u   /* thiscall(table): zero buckets, iterator and free list; returns table */
-#define PH_CLEAR_FN     0x98F747u   /* thiscall(table): every entry to the free list */
-#define PH_DESTROY_FN   0x98FA0Cu   /* thiscall(table): free every chain and the free list */
-#define PH_FREE_CHAIN   0x990716u   /* thiscall(table; head) ret 4: frees a chain */
+/* The addresses above are Tiberium Wars 1.9's; every build's own come from its sites_<game>.h. */
+#ifdef TWE_S_PH_INIT_FN
+#define PH_UPDATE_SITES TWE_S_PH_UPDATE_SITES
+#define PH_INIT_FN      TWE_S_PH_INIT_FN      /* thiscall(table): zero buckets, iterator and free list; returns table */
+#define PH_CLEAR_FN     TWE_S_PH_CLEAR_FN     /* thiscall(table): every entry to the free list */
+#define PH_DESTROY_FN   TWE_S_PH_DESTROY_FN   /* thiscall(table): free every chain and the free list */
+#define PH_FREE_CHAIN   TWE_S_PH_FREE_CHAIN   /* thiscall(table; head) ret 4: frees a chain */
 #else
-/* Kane's Wrath: the feature never installs, so its stubs and the TW 1.9 byte tables go unused there. */
+/* A build without these sites: the feature never installs, so its stubs go unused there. */
 #define PH_FREE_CHAIN   0u
 #pragma clang diagnostic ignored "-Wunused-function"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
@@ -186,19 +187,17 @@ static void put_rel(uintptr_t at, uint8_t op, void *to, unsigned len) {   /* cal
     patch(at, b, len);
 }
 
-/* The code this feature replaces, byte for byte (TW 1.9). */
+/* The code this feature replaces, byte for byte (generated from the build's engine image). */
 static const uint8_t div_bytes[9] = { 0x33, 0xD2, 0xBF, 0x7B, 0x2B, 0x00, 0x00, 0xF7, 0xF7 };
-static const uint8_t init_bytes[0x26] = { 0x8B,0xD1,0x83,0xA2,0xF0,0xAD,0x00,0x00,0x00,0x83,0xA2,0xF4,0xAD,0x00,0x00,0x00,0x57,0x33,0xC0,
-    0xB9,0x7B,0x2B,0x00,0x00,0x8B,0xFA,0xF3,0xAB,0x21,0x82,0xEC,0xAD,0x00,0x00,0x8B,0xC2,0x5F,0xC3 };
-static const uint8_t clear_bytes[0x33] = { 0x53,0x56,0x57,0x33,0xFF,0x8B,0x04,0xB9,0x85,0xC0,0x74,0x16,0x8D,0x91,0xEC,0xAD,0x00,0x00,
-    0x8B,0x70,0x30,0x85,0xF6,0x8B,0x1A,0x89,0x58,0x30,0x89,0x02,0x8B,0xC6,0x75,0xF0,0x83,0x24,0xB9,0x00,0x47,0x81,0xFF,0x7B,0x2B,
-    0x00,0x00,0x72,0xD6,0x5F,0x5E,0x5B,0xC3 };
-static const uint8_t destroy_bytes[0x29] = { 0x56,0x57,0x8B,0xF1,0x33,0xFF,0xFF,0x34,0xBE,0x8B,0xCE,0xE8,0xFA,0x0C,0x00,0x00,0x47,
-    0x81,0xFF,0x7B,0x2B,0x00,0x00,0x72,0xED,0xFF,0xB6,0xEC,0xAD,0x00,0x00,0x8B,0xCE,0xE8,0xE4,0x0C,0x00,0x00,0x5F,0x5E,0xC3 };
+#ifdef TWE_S_PH_INIT_FN
+static const uint8_t init_bytes[0x26] = TWE_S_PH_INIT_BYTES;
+static const uint8_t clear_bytes[0x33] = TWE_S_PH_CLEAR_BYTES;
+static const uint8_t destroy_bytes[0x29] = TWE_S_PH_DESTROY_BYTES;
+#endif
 
 int twe_pairhash_install(void) {
-#ifdef TWE_GAME_KW
-    twe_log("BroadphasePairHash: Tiberium Wars only, not installed"); return 0;
+#ifndef TWE_S_PH_INIT_FN
+    twe_log("BroadphasePairHash: not available for " TWE_GAME_SHORT); return 0;
 #else
     if (twe_exe_kind != TWE_EXE_GAME) { twe_log("BroadphasePairHash: unknown exe, not installed"); return 0; }
     static const uintptr_t sites[] = PH_UPDATE_SITES;

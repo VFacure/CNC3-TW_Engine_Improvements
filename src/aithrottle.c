@@ -15,7 +15,8 @@
 
    This changes the simulation (the AI uses its powers up to a few seconds later), so it is never active in
    multiplayer or during replay playback: the gate is asked on every call and a 0 answer returns the sleep unchanged.
-   Gated on the code it patches: the SHA-256 of the whole update function (0x6B7A4F..0x6B7BAE). Tiberium Wars only. */
+   Gated on the code it patches: the SHA-256 of the whole update function (0x6B7A4F..0x6B7BAE). The addresses above are
+   Tiberium Wars 1.9's; each build's own come from its sites_<game>.h (Kane's Wrath 1.2: 0x6E0700, tail 0x6E0836). */
 #include "twe.h"
 #include "spgate.h"
 #include <string.h>

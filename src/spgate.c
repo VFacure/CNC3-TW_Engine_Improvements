@@ -7,7 +7,9 @@
    paths store 2 (none) or 0 (recording). The phase driver itself tests it (0x62EAD8: mov eax, [rec]; test; je; cmp [eax+0x18], 1).
    Anything but 0 or 2 there counts as playback (unsure -> 0).
    Gate: the build's code layout (TWE_EXE_GAME) and the exact bytes of the three places the meaning comes from;
-   checked once. Kane's Wrath has no sites here: the gate always answers 0 there. */
+   checked once. The addresses above are Tiberium Wars 1.9's; each build's own (and the bytes) come from its
+   sites_<game>.h (Kane's Wrath 1.2: game mode at +0x120, recorder 0xC0D25C, the same values). A build without
+   these sites answers 0. */
 #include "twe.h"
 #include "spgate.h"
 #include <string.h>
@@ -20,9 +22,9 @@ int twe_sp_decide(int have_logic, uint32_t mode, int have_rec, uint32_t rec_mode
 }
 
 #ifdef TWE_S_SP_RECORDER
-static const uint8_t mp_fn[14]   = { 0x8b,0x81,0x1c,0x01,0x00,0x00,0x83,0xf8,0x01,0x74,0x08,0x83,0xf8,0x05 };   /* 0x456A65 */
-static const uint8_t play_set[12] = { 0xa1,0x80,0x11,0xc1,0x00,0xc7,0x40,0x18,0x01,0x00,0x00,0x00 };          /* 0x6363D2 */
-static const uint8_t play_test[13] = { 0xa1,0x80,0x11,0xc1,0x00,0x85,0xc0,0x74,0x25,0x83,0x78,0x18,0x01 };   /* 0x62EAD8 */
+static const uint8_t mp_fn[14]   = TWE_S_SP_MP_FN_BYTES;        /* isInMultiplayerGame: mov eax,[ecx+mode]; cmp 1; je; cmp 5 */
+static const uint8_t play_set[12] = TWE_S_SP_PLAY_SET_BYTES;    /* playback start: mov eax,[rec]; mov [eax+18h],1 */
+static const uint8_t play_test[13] = TWE_S_SP_PLAY_TEST_BYTES;  /* phase driver: mov eax,[rec]; test; je; cmp [eax+18h],1 */
 static volatile LONG gate = -1;        /* -1 not checked, 0 refused, 1 ok */
 static volatile LONG last = -1;         /* last logged state: answer | mode << 1 | recorder mode << 9 */
 
