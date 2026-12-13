@@ -64,3 +64,17 @@ Means of the three runs, with the lowest and highest run in brackets:
 **What it shows.** In this battle none of the four setups is measurably faster than another. The differences are about 1 to 2 percent, which is the same size as the spread between runs of one setup. Every second of every run is under 29 fps. The game is limited by the unit simulation here (one logic update takes about 145 ms), and the improvements in the engine DLL don't touch enough of that to show. D3D12 costs about 85 MB more memory and no speed in this scenario.
 
 This test says nothing about lighter games. The earlier 1v1 and 8-player runs above were not taken with the mods switched on and off in turn, so they don't show what the mods gained either. This battle is the heaviest situation I could build. I only have one machine, one map and one saved battle, so treat the numbers as mine and nobody else's.
+
+### The same battle with the late-game features on (2026-12-13)
+
+After that test I added four features aimed at exactly this situation: a bigger pair table for the collision check, a faster "closest object" search, and two that make the computer players evaluate their special powers less often (the last two only act in single player; the game's multiplayer and replay modes switch them off). I ran the same save once more with the engine on and all of them at their defaults (D3D12 off, same 15 s offset and 360 s window). `RelationCache` and `RenderOncePerTick` stayed off, because I measured no gain from either.
+
+| Setup | Run | fps mean | frame ms p50 | p99 | work ms/frame | logic tick ms | logic fps | peak MB |
+|---|---|---|---|---|---|---|---|---|
+| off (mean of 3) | | 10.8 | 83.3 | 264.8 | 92.4 | 146.7 | 5.41 | 1105 |
+| engine, first version (mean of 3) | | 10.9 | 83.8 | 248.2 | 91.5 | 144.8 | 5.46 | 1109 |
+| engine, late-game features on | 1 | 16.5 | 55.1 | 175.2 | 60.6 | 82.0 | 8.25 | 1106 |
+
+That is one run, so the usual caution applies: the three runs of any one setup above differ by 1 to 2 percent, and a change this size is far outside that. The logic tick went from 146.7 ms to 82.0 ms (44 percent less) and the game ran 53 percent more frames per second. Memory is unchanged. Single steps measured on their own, one run each: the pair table alone took the tick to 126.5 ms, adding the search to 112.9 ms, and the two special-power features account for the rest. The game still does not reach 29 fps in this battle.
+
+The faster search and the pair table give the same results as the code they replace (checked against the game's own routines in the tests). The special-power features change when the computer players decide, so a game with them on is not the same game as one with them off; they are off in multiplayer and replays.
