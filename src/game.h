@@ -8,7 +8,7 @@
 
 /* Product versions (build.ps1 reads them from here). */
 #define TWE_TW_VERSION "1.2.0"
-#define TWE_KW_VERSION "1.1.1"
+#define TWE_KW_VERSION "1.2.0"
 
 #ifdef TWE_GAME_KW
 #  define TWE_PRODUCT      "KWEngine"
