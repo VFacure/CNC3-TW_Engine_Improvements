@@ -103,4 +103,15 @@ Kane's Wrath can't load the Tiberium Wars save, so I built its own the same way:
 
 That's 31 percent more frames per second and 31 percent more simulation steps per second (7.12 to 9.30), with memory unchanged. One run each, so the usual 1 to 2 percent run-to-run spread applies. This battle is lighter than the Tiberium Wars one (7.1 against 5.4 logic fps with everything off), so the two games' gains aren't directly comparable. *The profiler has no tick or frame-limiter timing on Kane's Wrath yet, so there's no logic tick ms column and work ms/frame is just the frame interval. Reports: `profiles/2026-12-13_kw12_late/` in the Kane's Wrath repository.
 
-There are no Kane's Wrath 1.3 numbers yet. 1.3 can't load the 1.2 save (it crashes at logic frame 0 while loading, with or without the engine), and on my PC every new 1.3 skirmish crashes the moment it starts, again with or without the engine: the same crash with the engine switched off and with its DLL removed altogether, only the start-up fix in place. A fresh skirmish on Tiberium Wars 1.10 starts fine on the same PC. So I couldn't build a 1.3 save. On 1.3 the engine loads, every improvement installs and the single-player gate switches as on 1.2.
+### Kane's Wrath 1.3 (2026-12-13)
+
+1.3 can't load the 1.2 save, so it got its own: the same setup (Bordertown Beatdown, me and 7 Brutal AIs all on team 1, 40000 credits, normal speed, me idle, engine off), saved at 26 minutes of game time instead of 40 to keep the session short. Two 180 s captures, same 15 s offset, full screen 2560x1080, D3D12 off, the same DLL in both runs.
+
+| Game | Setup | Run | fps mean | frame ms p50 | p99 | logic fps |
+|---|---|---|---|---|---|---|
+| KW 1.3 | off | 1 | 22.2 | 43.2 | 88.6 | 11.04 |
+| KW 1.3 | engine, everything on | 1 | 25.1 | 36.9 | 89.2 | 12.57 |
+
+13 percent more frames per second and 14 percent more simulation steps. The battle is 14 minutes younger and much lighter than the 1.2 one (11.0 against 7.1 logic fps with everything off), and the late-game features gain most when the game is crawling, so the two Kane's Wrath rows aren't comparable.
+
+New skirmishes on 1.3 first crashed the moment they started, at cnc3ep1.dat+0x24d7b9, with or without the engine. The cause was a leftover mod entry in that PC's 1.3 configuration file (`add-config Patch103\config.txt` in `CNC3EP1_english_1.3.SkuDef`, which loaded an old mod's AI scripts and data). Without that line 1.3 plays normally.
