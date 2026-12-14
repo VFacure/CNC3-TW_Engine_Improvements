@@ -12,6 +12,7 @@
    The 6-byte call [Sleep] at +2 becomes call rel32 <wrapper>; nop. */
 #define PT_LIMITER_LEN 25
 extern const uint8_t pt_limiter_bytes[PT_LIMITER_LEN];
+int pt_limiter_match(const uint8_t *site);   /* the limiter code, relinked fields masked */
 /* Patches site (the push 0 of the loop) when it holds pt_limiter_bytes; returns 1 on success, 0 if the bytes differ.
    The caller makes the memory writable. *iat_slot receives the Sleep import slot the original call used. */
 int pt_limiter_patch(uint8_t *site, void *wrapper, void ***iat_slot);

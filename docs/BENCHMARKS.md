@@ -78,3 +78,16 @@ After that test I added four features aimed at exactly this situation: a bigger 
 That is one run, so the usual caution applies: the three runs of any one setup above differ by 1 to 2 percent, and a change this size is far outside that. The logic tick went from 146.7 ms to 82.0 ms (44 percent less) and the game ran 53 percent more frames per second. Memory is unchanged. Single steps measured on their own, one run each: the pair table alone took the tick to 126.5 ms, adding the search to 112.9 ms; the remaining drop to 82.0 ms came with the two special-power features switched on, and I did not time those two separately in this run. The game still does not reach 29 fps in this battle.
 
 The faster search and the pair table give the same results as the code they replace (checked against the game's own routines in the tests). The special-power features change when the computer players decide, so a game with them on is not the same game as one with them off; they are off in multiplayer and replays.
+
+### The same battle on the 2025 update (1.10, 2026-12-13)
+
+TWEngine 1.2.0 runs on 1.10 as well. Version 1.10 loads the same 40-minute save (it resumes at the same logic frame), so I ran it once with the engine off and once with everything on, D3D12 off, same 15 s offset and 360 s window, with the 4 GB flag set in both runs. Version 1.10 has no Direct3D 12 package of its own yet, so there's no D3D12 row.
+
+| Build | Setup | Run | fps mean | frame ms p50 | p99 | work ms/frame | logic tick ms | logic fps | peak MB |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.10 | off | 1 | 10.8 | 84.7 | 237.1 | 92.8 | 147.1 | 5.39 | 1105 |
+| 1.10 | engine 1.2.0, everything on | 1 | 15.8 | 55.2 | 242.6 | 63.2* | 88.0 | 7.91 | 1124 |
+| 1.9 | off (mean of 3, above) | | 10.8 | 83.3 | 264.8 | 92.4 | 146.7 | 5.41 | 1105 |
+| 1.9 | engine, late-game features on (above) | 1 | 16.5 | 55.1 | 175.2 | 60.6 | 82.0 | 8.25 | 1106 |
+
+On 1.10 the plain game runs exactly as fast as 1.9 here, and the engine takes the logic tick from 147.1 ms to 88.0 ms (40 percent less), giving 47 percent more frames per second. That's a little less than on 1.9, but it's one run each, so treat the difference between the two builds as noise until I've measured more. *The "on" run used a build whose profiler couldn't yet time the frame limiter on 1.10, so its work ms/frame is just the frame interval. The released 1.2.0 times it, as the "off" run shows (limiter_hook=on). Nothing else in the two DLLs differed. Reports: `profiles/2026-12-13_tw110/`.

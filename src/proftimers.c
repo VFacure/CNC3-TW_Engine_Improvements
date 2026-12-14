@@ -13,8 +13,16 @@ const uint8_t pt_limiter_bytes[PT_LIMITER_LEN] = {
     0x72, 0xe7,                               /* jb loop                 */
 };
 
+/* The bytes are compared except the three fields a relink moves (TW 1.10): the Sleep import slot (4..7), the
+   timer call's displacement (9..12) and the "last" global (17..20). The caller checks that the slot is Sleep's. */
+int pt_limiter_match(const uint8_t *site) {
+    for (unsigned i = 0; i < PT_LIMITER_LEN; i++)
+        if (!((i >= 4 && i <= 7) || (i >= 9 && i <= 12) || (i >= 17 && i <= 20)) && site[i] != pt_limiter_bytes[i]) return 0;
+    return 1;
+}
+
 int pt_limiter_patch(uint8_t *site, void *wrapper, void ***iat_slot) {
-    if (memcmp(site, pt_limiter_bytes, PT_LIMITER_LEN)) return 0;
+    if (!pt_limiter_match(site)) return 0;
     if (iat_slot) *iat_slot = *(void ***)(site + 4);
     uint8_t *call = site + 2;
     int32_t rel = (int32_t)((uintptr_t)wrapper - ((uintptr_t)call + 5));

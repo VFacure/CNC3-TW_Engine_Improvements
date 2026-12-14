@@ -43,6 +43,11 @@ static void timers(void) {
           (uintptr_t)slot == 0xA2820C && !memcmp(buf + 8, pt_limiter_bytes + 8, PT_LIMITER_LEN - 8), "limiter site patched to call the wrapper (Sleep slot %p)", (void *)slot);
     memcpy(buf, pt_limiter_bytes, PT_LIMITER_LEN); buf[24] = 0x73;
     CHECK(!pt_limiter_patch(buf, (void *)pt_sleep_wrapper, NULL) && buf[2] == 0xff, "limiter patch refused when one byte differs");
+    /* the same code relinked (TW 1.10: Sleep slot, timer call and the global moved) is still recognised */
+    static const uint8_t relinked[PT_LIMITER_LEN] = { 0x6a, 0x00, 0xff, 0x15, 0x74, 0xd1, 0xa2, 0x00, 0xe8, 0x8a, 0xba, 0x00, 0x00, 0x8b, 0xd8,
+                                                    0x2b, 0x05, 0x78, 0x34, 0xbf, 0x00, 0x3b, 0xc7, 0x72, 0xe7 };
+    memcpy(buf, relinked, PT_LIMITER_LEN); slot = NULL;
+    CHECK(pt_limiter_patch(buf, (void *)pt_sleep_wrapper, &slot) && (uintptr_t)slot == 0xA2D174 && buf[2] == 0xe8, "limiter patch accepts the relinked 1.10 code (Sleep slot %p)", (void *)slot);
     /* limiter wait: a 20 ms Sleep(0) spin through the wrapper is measured as ~20 ms; nothing is counted twice */
     pt_reset(); pt_take_wait();
     LONGLONG a = qpc_now(); while ((qpc_now() - a) * ms < 20) pt_sleep_wrapper(0); LONGLONG b = qpc_now();

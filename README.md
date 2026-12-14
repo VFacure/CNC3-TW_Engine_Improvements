@@ -6,7 +6,7 @@ usually crawls.
 
 In my heaviest test, a 40-minute battle with 7 Brutal AIs, the game ran about 50 % faster with it. It also writes a
 crash report when the game crashes, and the installer can set the 4 GB memory flag for you, so you don't need a
-separate 4 GB patch. It works with mods that run on the 1.9 engine.
+separate 4 GB patch. It works on 1.9 and on the 2025 update (1.10), and with mods that run on either.
 
 Two of its speed-ups change how the computer players behave, so they only work in single player. They switch
 themselves off online, in LAN games and in replays. Everything else gives the game's exact results.
@@ -14,8 +14,10 @@ themselves off online, in LAN games and in replays. Everything else gives the ga
 ## Supported versions
 
 - Tiberium Wars 1.9 from any store (retail, The First Decade, Origin, Steam), with or without the 4 GB patch: everything.
-- The 2025 update (1.10), the default for the base game on Steam and the EA app: crash reports only. The speed-ups
-  stay off, `TWEngine.log` says so, and the game plays normally.
+- The 2025 update (1.10), the default for the base game on Steam and the EA app: everything.
+
+Steam keeps each version in its own folder (`RetailExe\1.9`, `RetailExe\1.10`). The installer finds both and puts the
+right `d3d9.dll` into each. Any other version installs too, but the speed-ups stay off on it (`TWEngine.log` says so).
 - Kane's Wrath has its own edition: [Engine Improvements for Kane's Wrath](https://github.com/VFacure/CNC3-KW_Engine_Improvements).
 
 ## Evidence
@@ -25,10 +27,12 @@ and recorded 360 seconds with the built-in profiler, at 2560x1080 on an i7-7700 
 
 | Setup | fps | Simulation updates per second |
 |---|---|---|
-| Without TWEngine (mean of 3 runs) | 10.8 | 5.4 |
-| TWEngine 1.1.0 (1 run) | 16.5 | 8.3 |
+| 1.9 without TWEngine (mean of 3 runs) | 10.8 | 5.4 |
+| 1.9 with TWEngine 1.1.0 (1 run) | 16.5 | 8.3 |
+| 1.10 without TWEngine (1 run) | 10.8 | 5.4 |
+| 1.10 with TWEngine 1.2.0 (1 run) | 15.8 | 7.9 |
 
-That's one run with 1.1.0 on my one PC, in single player, so take it as my number and not a promise. Runs of the
+Those are single runs with TWEngine on my one PC, in single player, so take it as my number and not a promise. Runs of the
 same setup differ by 1 to 2 %. Part of the gain comes from the two single-player AI switches. Small games and 1v1s
 gain much less. I can't show any fps gain from the separate Direct3D 12 package in this battle. The full tables
 are in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
@@ -50,6 +54,14 @@ the original game executable if it set the 4 GB flag. It never touches your save
 
 An existing `d3d9.dll`, such as the [Direct3D 12 package](https://github.com/VFacure/CNC3-TW_D3D12), is kept and
 loaded through TWEngine.
+
+### "Failed to fetch Steam App Name!"
+
+In some countries the 2025 update closes right at start-up with this message, with or without TWEngine. The game
+asks the Steam store for its own name, and where the store doesn't sell the game it gets no answer. For 1.10 the
+installer also adds a small `dinput8.dll` that asks the store for the US entry instead. It changes nothing else
+and logs what it did in `TWEngine_startup.log`. To turn it off, set `AppNameRegionFix=0` under `[Steam]` in
+`TWEngine.ini`. If another mod already uses `dinput8.dll`, the installer keeps it and loads it through the fix.
 
 ## Single player and replays
 
@@ -106,7 +118,7 @@ differ, that improvement stays off and the log says why.
 
 ### Plugins and profiler
 
-- **Plugins** (`[Plugins]` in `TWEngine.ini`, on by default): native DLLs in `RetailExe\1.9\TWEnginePlugins` (or a
+- **Plugins** (`[Plugins]` in `TWEngine.ini`, on by default): native DLLs in `RetailExe\<version>\TWEnginePlugins` (or a
   mod's own `TWEnginePlugins` folder with `ModPlugins=1`) can run code every frame and every logic tick, patch the
   game where its bytes match, and add new Lua functions for map and mod scripts. The `sdk/` folder has the C header
   and a sample plugin, and [`docs/PLUGINS.md`](docs/PLUGINS.md) has the details. A plugin that changes the simulation

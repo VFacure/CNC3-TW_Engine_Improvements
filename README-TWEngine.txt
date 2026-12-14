@@ -1,22 +1,24 @@
-TWEngine 1.1.0 - engine improvements for Command & Conquer 3: Tiberium Wars
+TWEngine 1.2.0 - engine improvements for Command & Conquer 3: Tiberium Wars
 =============================================================================================
 
 WHAT IT IS
 A small d3d9.dll placed beside the game executable. When the game starts it applies
 improvements in memory. It never changes the game executable, the game data, saves or replays.
-It installs on any build of the game. Its engine improvements need the Tiberium Wars 1.9 engine
-code, and it recognises that code itself, not one exact file: the 1.9 game from any store, with or
-without the 4 GB patch, gets every improvement. On a build whose code differs (the 2025 update, 1.10,
-the default for the base game on Steam and the EA app) each improvement stays off, TWEngine.log says
-so, and the rest still works: Direct3D passes through (and chains TWD3D12 or another wrapper), crash
-reports are written. Mods made for 1.9 run on the 1.9 engine, where everything is on.
-It works with mods that use the stock executable (it loads from RetailExe\1.9 for all of them).
+It installs on any build of the game. Its engine improvements need the engine code of Tiberium Wars
+1.9 or of the 2025 update (1.10, the default for the base game on Steam and the EA app), and it
+recognises that code itself, not one exact file: either build from any store, with or without the
+4 GB patch, gets every improvement. Steam keeps each build in its own folder (RetailExe\1.9,
+RetailExe\1.10); the installer finds both and puts the right d3d9.dll into each. On any other build
+each improvement stays off, TWEngine.log says so, and the rest still works: Direct3D passes through
+(and chains TWD3D12 or another wrapper), crash reports are written.
+It works with mods that use the stock executable of either build.
 
 HOW MUCH FASTER
 In my heaviest test, a 40-minute skirmish with 7 Brutal AIs and several hundred units on Bordertown
 Beatdown, the game ran at 10.8 fps without TWEngine and 16.5 fps with 1.1.0, and the simulation went
 from 5.4 to 8.3 updates per second (about 50 % faster). That is one run on my PC (i7-7700, RX 580), in
-single player. Part of that comes from the two AI switches below, which only work in single player.
+single player. The same battle on the 2025 update (1.10) went from 10.8 to 15.8 fps and from 5.4 to
+7.9 updates per second with 1.2.0. Part of that comes from the two AI switches below, which only work in single player.
 Small games and 1v1s gain much less, because they weren't slow in these places to begin with.
 
 THE IMPROVEMENTS (TWEngine.ini, section [Engine]; 1 = on, 0 = off)
@@ -108,7 +110,7 @@ The game's own "Out of memory" message is not a crash, so OutOfMemory=1 adds a r
 memory was at that moment. The message then appears exactly as before.
 
 PLUGINS FOR MODDERS (TWEngine.ini, section [Plugins]; on by default)
-Enabled=1 (the default) loads native plugin DLLs from RetailExe\1.9\TWEnginePlugins (nothing is loaded if
+Enabled=1 (the default) loads native plugin DLLs from RetailExe\<version>\TWEnginePlugins (nothing is loaded if
 that folder does not exist; Enabled=0 turns plugins off); ModPlugins=1 also loads them
 from the TWEnginePlugins folder of the mod you start. Plugins can run code every frame and every logic
 tick and patch the game, but only where the game's bytes are exactly what the plugin expects. A plugin
@@ -132,11 +134,17 @@ Close the game. Run TWEngineSetup.exe and press I to install or U to uninstall
   It refuses only a cnc3game.dat that is not a Windows game executable, and then changes nothing.
 - 4 GB flag (optional): if your cnc3game.dat can use only 2 GB of memory, install asks whether to set
   the usual "4 GB patch" flag (or use: install --laa). Big 8-player battles need more than 2 GB.
-  This is offered on the 1.9 engine only, where it is tested; another build's file is left as it is.
+  This is offered on the 1.9 and 1.10 engines only, where it is tested; another build's file is left as it is.
   It is one bit in cnc3game.dat; uninstall puts the original file back (checked byte for byte). Other
   tools that check the exact file hash of cnc3game.dat may not recognise it while the flag is on.
 - An existing d3d9.dll (another wrapper, or the separate TWD3D12 package) is kept and loaded
   through TWEngine; uninstall puts it back exactly.
+- 2025 update only: in some countries 1.10 closes at start-up with "Failed to fetch Steam App Name!"
+  (with or without TWEngine): the game asks the Steam store for its own name, and where the store
+  doesn't sell the game it gets no answer. The installer also adds a small dinput8.dll to RetailExe\1.10
+  that asks the store for the US entry instead ([Steam] AppNameRegionFix=1 in TWEngine.ini; 0 = off).
+  It changes nothing else and logs what it did in TWEngine_startup.log. An existing dinput8.dll (another
+  mod) is kept and loaded through it; uninstall puts it back exactly.
 - Uninstall restores every file it replaced and checks each one byte for byte.
 - Leaving TWEngine installed with Enabled=0 is the same as the plain game plus an idle profiler.
 

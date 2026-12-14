@@ -418,13 +418,16 @@ static DWORD WINAPI sampler(void *arg) {
     return 0;
 }
 
-/* The two timer hooks, Tiberium Wars 1.9 only (TWE_S_FL_SITE is defined in sites_tw19.h alone), on the known code
-   layout and the exact bytes: independent of [Engine] Enabled, since baseline runs need them too. */
+/* The two timer hooks, Tiberium Wars only (TWE_S_FL_SITE is in the TW sites headers), on the known code layout and
+   the limiter's bytes (relinked fields masked; its import slot must hold Sleep): independent of [Engine] Enabled,
+   since baseline runs need them too. */
 static void prof_install_timers(void) {
 #ifdef TWE_S_FL_SITE
     if (twe_exe_kind != TWE_EXE_GAME || !twe_ini_int(L"Profiler", L"Timers", 1)) { twe_log("profiler: timers off (%s)", twe_exe_kind != TWE_EXE_GAME ? "unknown exe" : "[Profiler] Timers=0"); return; }
     uint8_t *site = (uint8_t *)TWE_S_FL_SITE; DWORD old; void **slot = NULL;
-    if (VirtualProtect(site, PT_LIMITER_LEN, PAGE_EXECUTE_READWRITE, &old)) {
+    void *sleep_fn = (void *)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "Sleep");
+    if (pt_limiter_match(site) && sleep_fn && **(void ***)(site + 4) == sleep_fn &&
+        VirtualProtect(site, PT_LIMITER_LEN, PAGE_EXECUTE_READWRITE, &old)) {
         limiter_on = pt_limiter_patch(site, (void *)pt_sleep_wrapper, &slot);
         VirtualProtect(site, PT_LIMITER_LEN, old, &old);
         FlushInstructionCache(GetCurrentProcess(), site, PT_LIMITER_LEN);
