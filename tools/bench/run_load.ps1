@@ -22,7 +22,8 @@ param(
     [string]$LockOwner = $env:USERNAME,
     [int]$LockStaleMinutes = 25,
     [ValidateSet('TW', 'KW')][string]$Game = 'TW',
-    [ValidateSet('', '1.9', '1.10', '1.2', '1.3')][string]$Build = ''
+    [ValidateSet('', '1.9', '1.10', '1.2', '1.3')][string]$Build = '',
+    [string]$SkuDef = ''             # another .SkuDef file name in the game folder (default: the build's stock one)
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Build) { $Build = if ($Game -eq 'KW') { '1.2' } else { '1.9' } }
@@ -34,6 +35,7 @@ $builds = @{   # TheGameLogic per build (the frame counter is at +0x38 in all fo
     'KW 1.3'  = @{ Dir = $kwDir; Exe = 'cnc3ep1.dat'; Sku = 'CNC3EP1_english_1.3.SkuDef'; Logic = 0xBF7F98 }
 }
 $K = $builds["$Game $Build"]; if (-not $K) { throw "no build $Game $Build" }
+if ($SkuDef) { $K.Sku = $SkuDef }
 $K.Sub = "RetailExe\$Build"; $K.P = $Game
 # Main menu Skirmish and Load Skirmish (2560x1080 client pixels; every later screen is at the same place in both games)
 $K.Sk = if ($Game -eq 'KW') { 992, 326 } else { 1013, 428 }; $K.Ld = if ($Game -eq 'KW') { 1242, 395 } else { 1262, 495 }
