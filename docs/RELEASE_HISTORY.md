@@ -2,6 +2,25 @@
 
 The notes of every public release, newest first. Only the newest release stays on the GitHub releases page.
 
+## 1.2.0 (2026-12-13)
+
+This release brings everything to the 2025 update (1.10), the version Steam and the EA app install by default. Until now 1.10 only got crash reports.
+
+**Install**
+1. Close the game.
+2. Download `TWEngineSetup.exe` below.
+3. Run it and press **I**. It finds both `RetailExe\1.9` and `RetailExe\1.10` and puts the right `d3d9.dll` into each. It replaces an older TWEngine. To uninstall, run it again and press **U**.
+
+**What changed**
+- Tiberium Wars 1.10 gets every improvement 1.9 has, including the late-game ones and the two single-player AI switches.
+- On the same 40-minute battle loaded in 1.10, the game ran at 15.8 fps instead of 10.8, and the simulation at 7.9 updates per second instead of 5.4. One run each on my PC (i7-7700, RX 580), single player.
+- In some countries 1.10 closes at start-up with "Failed to fetch Steam App Name!", with or without TWEngine. The game asks the Steam store for its own name and gets no answer where the store doesn't sell it. The installer adds a small `dinput8.dll` to the 1.10 folder that asks for the US entry instead. It changes nothing else. `AppNameRegionFix=0` under `[Steam]` in `TWEngine.ini` turns it off.
+- The 4 GB flag option now covers 1.10 too.
+
+1.9 gets the same improvements as in 1.1.0.
+
+`README-TWEngine.txt` explains every switch. The SDK zip has the plugin header and a sample plugin. `SHA256SUMS.txt` lists the checksums of the files below. The installer puts `d3d9.dll` SHA-256 `b9c4d104446366f50d1e62419ae10399417d820ce0672f849b7f6c0d962a432e` into the 1.9 folder, and `d3d9.dll` `ec205d4d1857ae7bc3b858074187239dabd1d37a5b41b791a5158f35d40a9b0e` plus `dinput8.dll` `5d477a248c1a2694121635f33243f2ee3ae6399e3e9507ed67ae4d111f3e73c7` into the 1.10 folder.
+
 ## 1.1.0 (2026-12-13)
 
 This release is for big late-game skirmishes. In my heaviest test, a 40-minute battle with 7 Brutal AIs, the game ran at 16.5 fps instead of 10.8, and the simulation at 8.3 updates per second instead of 5.4 (about 50 % faster). That's one run on my PC (i7-7700, RX 580) in single player; small games gain much less.
