@@ -91,3 +91,14 @@ TWEngine 1.2.0 runs on 1.10 as well. Version 1.10 loads the same 40-minute save 
 | 1.9 | engine, late-game features on (above) | 1 | 16.5 | 55.1 | 175.2 | 60.6 | 82.0 | 8.25 | 1106 |
 
 On 1.10 the plain game runs exactly as fast as 1.9 here, and the engine takes the logic tick from 147.1 ms to 88.0 ms (40 percent less), giving 47 percent more frames per second. That's a little less than on 1.9, but it's one run each, so treat the difference between the two builds as noise until I've measured more. *The "on" run used a build whose profiler couldn't yet time the frame limiter on 1.10, so its work ms/frame is just the frame interval. The released 1.2.0 times it, as the "off" run shows (limiter_hook=on). Nothing else in the two DLLs differed. Reports: `profiles/2026-12-13_tw110/`.
+
+### The same kind of battle on Kane's Wrath 1.2 (2026-12-13)
+
+Kane's Wrath can't load the Tiberium Wars save, so I built its own the same way: Bordertown Beatdown, me and 7 Brutal AIs all on team 1, 40000 credits, normal speed, me idle, saved at 40 minutes of game time with the engine off. I ran it once with the engine off and once with everything on at its defaults, D3D12 off, same 15 s offset and 360 s window, full screen 2560x1080, with the same build of the DLL in both runs (only `Enabled` differed).
+
+| Game | Setup | Run | fps mean | frame ms p50 | p99 | work ms/frame* | logic fps | peak MB |
+|---|---|---|---|---|---|---|---|---|
+| KW 1.2 | off | 1 | 14.2 | 66.3 | 129.6 | 70.2 | 7.12 | 1205 |
+| KW 1.2 | engine, everything on | 1 | 18.6 | 51.5 | 107.7 | 53.8 | 9.30 | 1207 |
+
+That's 31 percent more frames per second and 31 percent more simulation steps per second (7.12 to 9.30), with memory unchanged. One run each, so the usual 1 to 2 percent run-to-run spread applies. This battle is lighter than the Tiberium Wars one (7.1 against 5.4 logic fps with everything off), so the two games' gains aren't directly comparable. *The profiler has no tick or frame-limiter timing on Kane's Wrath yet, so there's no logic tick ms column and work ms/frame is just the frame interval. Reports: `profiles/2026-12-13_kw12_late/` in the Kane's Wrath repository.
