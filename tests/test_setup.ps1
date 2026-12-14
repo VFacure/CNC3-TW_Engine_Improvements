@@ -58,6 +58,27 @@ $r = Setup @('install', '--path', $g, '--yes'); Check ($r.Code -eq 0 -and (Test-
 $r = Setup @('uninstall', '--path', $g, '--yes')
 Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) 'userini: folder identical after uninstall'
 
+# 3b. Reinstall keeps the player's ini values, adds keys missing from it, keeps the player's own keys.
+$g = NewGame 'inikeep' $null; $before = Snapshot $g; $x = Join-Path $g $sub
+$r = Setup @('install', '--path', $g, '--yes')
+$ini = Get-Content "$x\$prod.ini" -Raw
+$ini = $ini -replace '(?m)^FastRenderLock=1', 'FastRenderLock=0' -replace '(?m)^PartitionPrefetch=1\r?\n', ''
+$ini = $ini -replace '(?m)^\[Engine\]', "[Engine]`r`nMyOwnKey=7"
+[IO.File]::WriteAllText("$x\$prod.ini", $ini)
+$r = Setup @('install', '--path', $g, '--yes'); $ini = Get-Content "$x\$prod.ini" -Raw
+Check ($r.Code -eq 0 -and $ini -match '(?m)^FastRenderLock=0') 'inikeep: reinstall keeps a changed value'
+Check ($ini -match '(?m)^PartitionPrefetch=1') 'inikeep: a key missing from the old ini is added with its default'
+Check ($ini -match '(?m)^MyOwnKey=7') "inikeep: the player's own key is kept"
+Check ($ini -match '(?m)^; ') 'inikeep: the comments of the new ini are there'
+$r = Setup @('uninstall', '--path', $g, '--yes')
+Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) 'inikeep: folder identical after uninstall'
+# 3c. A player's own ini (no install record): its values are used, the new keys are added, the original is restored on uninstall.
+$g = NewGame 'iniown' { param($d) [IO.File]::WriteAllText("$d\$prod.ini", "[Engine]`r`nFastRenderLock=0`r`n") }; $before = Snapshot $g; $x = Join-Path $g $sub
+$r = Setup @('install', '--path', $g, '--yes'); $ini = Get-Content "$x\$prod.ini" -Raw
+Check ($r.Code -eq 0 -and $ini -match '(?m)^FastRenderLock=0' -and $ini -match '(?m)^PartitionPrefetch=1') "iniown: the player's value is used and the other keys are added"
+$r = Setup @('uninstall', '--path', $g, '--yes')
+Check ($r.Code -eq 0 -and (Compare-Object $before (Snapshot $g)) -eq $null) 'iniown: folder identical after uninstall'
+
 # 4. Unsupported executable: refused, nothing changed.
 # No exact-file gate: a file whose hash differs installs (on TW, with the anchors, it is still the 1.9 layout); another
 # build installs with a note and the 4 GB flag left alone; only a non-executable is refused. Uninstall is exact.

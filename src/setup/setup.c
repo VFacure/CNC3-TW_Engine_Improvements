@@ -214,6 +214,44 @@ static uint8_t *read_all(const WCHAR *p, DWORD *n) {
     if (!b || !ReadFile(f, b, sz, &got, NULL) || got != sz) { free(b); b = NULL; }
     CloseHandle(f); *n = sz; return b;
 }
+/* The ini found before install (the player's own, or the one an earlier install left with the player's edits).
+   After the new ini is written, every key of the old one is written into it: the player's values stay, keys
+   that are new in this version appear with their defaults and comments, and the player's own extra keys are kept.
+   Chain= is the installer's (it depends on the d3d9.dll it finds), so it is not copied. */
+static uint8_t *old_ini; static DWORD old_ini_n;
+static void read_old_ini(void) {
+    WCHAR p[MAX_PATH]; path_of(p, TWE_PRODUCT_W L".ini");
+    free(old_ini); old_ini = NULL; old_ini_n = 0;
+    if (exists(p)) old_ini = read_all(p, &old_ini_n);
+}
+static unsigned merge_old_ini(const WCHAR *ini) {
+    if (!old_ini || !old_ini_n) return 0;
+    WCHAR tdir[MAX_PATH], tmp[MAX_PATH];
+    if (!GetTempPathW(MAX_PATH, tdir) || !GetTempFileNameW(tdir, L"twe", 0, tmp)) die("cannot create a temporary file to read the old ini");
+    HANDLE f = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL); DWORD w = 0;
+    if (f == INVALID_HANDLE_VALUE || !WriteFile(f, old_ini, old_ini_n, &w, NULL) || w != old_ini_n) { if (f != INVALID_HANDLE_VALUE) CloseHandle(f); DeleteFileW(tmp); die("cannot write a temporary copy of the old ini"); }
+    CloseHandle(f);
+    static WCHAR secs[16384], keys[32768]; unsigned kept = 0;
+    secs[0] = 0; GetPrivateProfileSectionNamesW(secs, 16384, tmp);
+    for (WCHAR *sn = secs; *sn; sn += wcslen(sn) + 1) {
+        keys[0] = 0; GetPrivateProfileSectionW(sn, keys, 32768, tmp);
+        for (WCHAR *k = keys; *k; k += wcslen(k) + 1) {
+            if (*k == L';' || *k == L'#') continue;
+            WCHAR *eq = wcschr(k, L'='); if (!eq) continue;
+            size_t ln = (size_t)(eq - k); while (ln && (k[ln - 1] == L' ' || k[ln - 1] == L'\t')) ln--;
+            if (!ln || ln >= 128) continue;
+            WCHAR name[128]; wmemcpy(name, k, ln); name[ln] = 0;
+            if (!_wcsicmp(sn, L"D3D9") && !_wcsicmp(name, L"Chain")) continue;
+            WCHAR *v = eq + 1; while (*v == L' ' || *v == L'\t') v++;
+            if (!WritePrivateProfileStringW(sn, name, v, ini)) { DeleteFileW(tmp); die("cannot copy your settings into the new " TWE_PRODUCT ".ini"); }
+            kept++;
+        }
+    }
+    WritePrivateProfileStringW(NULL, NULL, NULL, ini);
+    DeleteFileW(tmp);
+    return kept;
+}
+
 static long laa_offset(const uint8_t *b, DWORD n) {
     if (n < 0x40) return -1;
     uint32_t pe = *(const uint32_t *)(b + 0x3c);
@@ -294,6 +332,7 @@ static void install(void) {
     if (!is_x86_exe(exe)) die("this " TWE_EXE_NAME " is not a 32-bit Windows executable");
     int layout = has_layout(exe, canon, file);
     if (!strcmp(canon, OTHER_EDITION_SHA)) die("this " TWE_EXE_NAME " is " OTHER_EDITION_HINT);
+    read_old_ini();
     if (!layout) { printf("Note: this " TWE_EXE_NAME " is "); printf(OTHER_BUILD_NOTE, cur->title); printf(".\n"); }
     if (read_manifest()) {
         printf(TWE_PRODUCT " is already installed; it will be removed and installed again.\n");
@@ -341,6 +380,7 @@ static void install(void) {
     }
     if (do_laa) printf("  set the 4 GB flag in " TWE_EXE_NAME " (two bytes; uninstall restores the original file)\n");
     else if (want_laa && laa_now == 1) printf("  the 4 GB flag is already on (left as it is)\n");
+    if (old_ini) printf("  keep your settings from the existing " TWE_PRODUCT ".ini (new switches are added with their defaults)\n");
     printf("  write %ls (the record used by uninstall)\n", MANIFEST);
     if (dry) { printf("Dry run: nothing changed.\n"); return; }
     if (!ask("Install " TWE_PRODUCT " now?")) { printf("Cancelled.\n"); return; }
@@ -372,6 +412,7 @@ static void install(void) {
             if (!WritePrivateProfileStringW(L"D3D9", L"Chain", CHAINED, p)) die("cannot set Chain= in " TWE_PRODUCT ".ini");
             WritePrivateProfileStringW(NULL, NULL, NULL, p);
         }
+        if (!_wcsicmp(n, TWE_PRODUCT_W L".ini")) { unsigned k = merge_old_ini(p); if (k) printf("Kept %u setting(s) from your previous " TWE_PRODUCT ".ini.\n", k); }
         char sha[65]; if (!file_sha(p, sha)) die("cannot verify an installed file");
         rec("installed", tn, NULL, sha);
         write_manifest(canon);
