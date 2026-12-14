@@ -35,6 +35,8 @@ $builds = @{   # TheGameLogic per build (the frame counter is at +0x38 in all fo
 }
 $K = $builds["$Game $Build"]; if (-not $K) { throw "no build $Game $Build" }
 $K.Sub = "RetailExe\$Build"; $K.P = $Game
+# Main menu Skirmish and Load Skirmish (2560x1080 client pixels; every later screen is at the same place in both games)
+$K.Sk = if ($Game -eq 'KW') { 992, 326 } else { 1013, 428 }; $K.Ld = if ($Game -eq 'KW') { 1242, 395 } else { 1262, 495 }
 if ($Game -eq 'KW' -and -not $PSBoundParameters.ContainsKey('GameDir')) { $GameDir = $K.Dir }
 $LogicGlobal = $K.Logic
 . "$PSScriptRoot\ui.ps1"; . "$PSScriptRoot\logicframe.ps1"
@@ -86,7 +88,7 @@ try {
         $c = Get-ClientRect
         if ($c -and $c.W -eq 407) { "$tag startup error dialog (mapmetadata.manifest); relaunching"; [UI]::Click($c.X + 360, $c.Y + 360, 90); Start-Sleep 3; continue }
         [void][UI]::SetForegroundWindow((Get-GameWindow)); Start-Sleep 1
-        Click-Game 1013 428; Start-Sleep 3; Click-Game 1262 495; Start-Sleep 4; Click-Game 1178 998; $tl = Get-Date   # Skirmish > Load > Load
+        Click-Game ($K.Sk[0]) ($K.Sk[1]); Start-Sleep 3; Click-Game ($K.Ld[0]) ($K.Ld[1]); Start-Sleep 4; Click-Game 1178 998; $tl = Get-Date   # Skirmish > Load > Load
         for ($i = 0; $i -lt 40; $i++) { Start-Sleep 3; $f = Get-LogicFrame $p.Id; if ($f -gt 0) { $loaded = $true; break } }
         if (-not $loaded) { "$tag load did not start (frame $f)" }
     }
